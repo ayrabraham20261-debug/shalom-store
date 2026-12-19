@@ -21,7 +21,7 @@ import com.shalomstore.app.ui.componentes.PantallaPrincipal
 data class OpcionMenu(val titulo: String, val descripcion: String, val icono: ImageVector, val alTocar: () -> Unit)
 
 @Composable
-fun MasScreen(opciones: List<OpcionMenu>) {
+fun MasScreen(opciones: List<OpcionMenu>, usuario: String? = null) {
     PantallaPrincipal(titulo = "Más") { relleno ->
         LazyColumn(
             modifier = Modifier
@@ -29,6 +29,16 @@ fun MasScreen(opciones: List<OpcionMenu>) {
                 .fillMaxSize(),
             contentPadding = PaddingValues(vertical = 8.dp),
         ) {
+            if (usuario != null) {
+                item {
+                    Text(
+                        text = "Usando la app: $usuario",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
             items(opciones) { opcion ->
                 ListItem(
                     headlineContent = { Text(opcion.titulo) },

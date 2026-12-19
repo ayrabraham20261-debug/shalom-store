@@ -48,6 +48,7 @@ import androidx.lifecycle.viewModelScope
 import com.shalomstore.app.core.modelo.EstadoCliente
 import com.shalomstore.app.core.modelo.EstadoItem
 import com.shalomstore.app.core.modelo.EstadoTransmision
+import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.core.util.Fechas
 import com.shalomstore.app.domain.ErrorSinStock
@@ -62,6 +63,7 @@ import com.shalomstore.app.domain.reglas.ReglasInventario
 import com.shalomstore.app.domain.reglas.ReglasVentas
 import com.shalomstore.app.domain.repositorio.ClientesRepositorio
 import com.shalomstore.app.domain.repositorio.InventarioRepositorio
+import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.domain.repositorio.VentasRepositorio
 import com.shalomstore.app.ui.componentes.CampoDinero
 import com.shalomstore.app.ui.componentes.CampoTexto
@@ -69,6 +71,7 @@ import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.DialogoConfirmar
 import com.shalomstore.app.ui.componentes.DialogoTexto
 import com.shalomstore.app.ui.componentes.EfectoMensajes
+import com.shalomstore.app.ui.componentes.EstadoVacio
 import com.shalomstore.app.ui.componentes.FotoRedonda
 import com.shalomstore.app.ui.componentes.InsigniaCaja
 import com.shalomstore.app.ui.componentes.PantallaPrincipal
@@ -121,7 +124,10 @@ class LiveViewModel @Inject constructor(
     private val ventas: VentasRepositorio,
     private val clientes: ClientesRepositorio,
     private val inventario: InventarioRepositorio,
+    sesion: SesionRepositorio,
 ) : ViewModelBase() {
+
+    val puedeVender: Boolean = sesion.actual().puede(Permiso.VENDER)
 
     val live: StateFlow<EstadoLive?> = ventas.observarLiveActivo().map { EstadoLive(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -335,6 +341,16 @@ fun LiveScreen(
     alAbrirCliente: (String) -> Unit,
     viewModel: LiveViewModel = hiltViewModel(),
 ) {
+    if (!viewModel.puedeVender) {
+        PantallaPrincipal(titulo = "Modo Live") { relleno ->
+            EstadoVacio(
+                titulo = "Sin permiso para vender",
+                texto = "Tu usuario no puede apartar prendas en el live. Pedíselo al dueño/a.",
+                modifier = Modifier.padding(relleno),
+            )
+        }
+        return
+    }
     val estadoLive by viewModel.live.collectAsStateWithLifecycle()
     val historial by viewModel.historial.collectAsStateWithLifecycle()
     val apartados by viewModel.apartados.collectAsStateWithLifecycle()

@@ -6,12 +6,10 @@ import com.shalomstore.app.core.util.Reloj
 import com.shalomstore.app.data.local.dao.SistemaDao
 import com.shalomstore.app.data.local.entidades.AuditoriaEntity
 import com.shalomstore.app.data.local.entidades.SyncMeta
-import com.shalomstore.app.domain.modelo.Sesion
+import com.shalomstore.app.core.modelo.Permiso
+import com.shalomstore.app.domain.ErrorDeNegocio
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,11 +21,19 @@ class Dispositivo @Inject constructor(@ApplicationContext contexto: Context) {
     }
 }
 
-/** Sesión del celular. Hasta la etapa de usuarios, quien usa la app es el dueño/a. */
+/** Corta la acción si la persona que usa la app no tiene el permiso necesario. */
 @Singleton
-class SesionLocal @Inject constructor() : SesionRepositorio {
-    private val estado = MutableStateFlow(Sesion.DUENO_LOCAL)
-    override val sesion: StateFlow<Sesion> = estado.asStateFlow()
+class Guardia @Inject constructor(private val sesion: SesionRepositorio) {
+
+    fun exigir(permiso: Permiso) {
+        if (!sesion.actual().puede(permiso)) {
+            throw ErrorDeNegocio("Tu usuario no tiene permiso para: ${permiso.descripcion.replaceFirstChar { it.lowercase() }}.")
+        }
+    }
+
+    fun exigirAlguno(vararg permisos: Permiso) {
+        if (permisos.none { sesion.actual().puede(it) }) throw ErrorDeNegocio("Tu usuario no tiene permiso para hacer esto.")
+    }
 }
 
 /** Pone los campos de control (fecha, usuario, celular, versión) en cada registro que se guarda. */

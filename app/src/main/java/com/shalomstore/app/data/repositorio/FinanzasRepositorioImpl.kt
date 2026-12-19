@@ -1,10 +1,12 @@
 package com.shalomstore.app.data.repositorio
 
+import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.core.util.Ids
 import com.shalomstore.app.data.local.dao.FinanzasDao
 import com.shalomstore.app.data.local.entidades.GastoEntity
 import com.shalomstore.app.data.servicios.Auditor
+import com.shalomstore.app.data.servicios.Guardia
 import com.shalomstore.app.data.servicios.Sellos
 import com.shalomstore.app.domain.ErrorDeNegocio
 import com.shalomstore.app.domain.modelo.DatosGasto
@@ -22,6 +24,7 @@ import javax.inject.Singleton
 
 @Singleton
 class FinanzasRepositorioImpl @Inject constructor(
+    private val guardia: Guardia,
     private val dao: FinanzasDao,
     private val sellos: Sellos,
     private val auditor: Auditor,
@@ -30,6 +33,7 @@ class FinanzasRepositorioImpl @Inject constructor(
     override fun observarGastos(desde: Long, hasta: Long): Flow<List<GastoVista>> = dao.observarGastos(desde, hasta)
 
     override suspend fun guardarGasto(id: String?, datos: DatosGasto) {
+        guardia.exigir(Permiso.GESTIONAR_GASTOS)
         ReglasFinanzas.validarGasto(datos)?.let { throw ErrorDeNegocio(it) }
         val actual = id?.let { dao.gasto(it) }
         dao.guardarGasto(
@@ -47,6 +51,7 @@ class FinanzasRepositorioImpl @Inject constructor(
     }
 
     override suspend fun borrarGasto(id: String) {
+        guardia.exigir(Permiso.GESTIONAR_GASTOS)
         val actual = dao.gasto(id) ?: throw ErrorDeNegocio("El gasto ya no existe.")
         dao.guardarGasto(actual.copy(sync = sellos.borrado(actual.sync)))
         auditor.registrar("GASTO_BORRADO", "gastos", id, "${actual.descripcion} · ${Dinero.formatear(actual.monto)}")

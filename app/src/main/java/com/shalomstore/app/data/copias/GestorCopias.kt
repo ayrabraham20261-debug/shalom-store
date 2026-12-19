@@ -5,11 +5,13 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.shalomstore.app.BuildConfig
+import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.core.util.Fechas
 import com.shalomstore.app.core.util.Reloj
 import com.shalomstore.app.data.local.ShalomDatabase
 import com.shalomstore.app.data.local.dao.ExportacionDao
 import com.shalomstore.app.data.servicios.Auditor
+import com.shalomstore.app.data.servicios.Guardia
 import com.shalomstore.app.data.servicios.carpetaFotos
 import com.shalomstore.app.domain.ErrorDeNegocio
 import com.shalomstore.app.domain.modelo.CopiaInfo
@@ -40,6 +42,7 @@ class GestorCopias @Inject constructor(
     private val exportacionDao: ExportacionDao,
     private val reloj: Reloj,
     private val auditor: Auditor,
+    private val guardia: Guardia,
 ) : CopiasRepositorio {
 
     private val candado = Mutex()
@@ -54,6 +57,8 @@ class GestorCopias @Inject constructor(
     }
 
     override suspend fun crearCopia(automatica: Boolean): CopiaInfo = withContext(Dispatchers.IO) {
+        // La copia automática la hace la app sola, sin importar quién esté usando el celular.
+        if (!automatica) guardia.exigir(Permiso.HACER_COPIAS)
         candado.withLock { crearSinBloquear(if (automatica) TipoCopia.AUTOMATICA else TipoCopia.MANUAL) }
     }
 
@@ -84,6 +89,7 @@ class GestorCopias @Inject constructor(
     }
 
     override suspend fun exportarA(copia: CopiaInfo, uriDestino: String) {
+        guardia.exigir(Permiso.HACER_COPIAS)
         withContext(Dispatchers.IO) {
             val salida = contexto.contentResolver.openOutputStream(Uri.parse(uriDestino))
                 ?: throw ErrorDeNegocio("No se pudo abrir el lugar elegido.")
@@ -95,6 +101,7 @@ class GestorCopias @Inject constructor(
         FileProvider.getUriForFile(contexto, "${contexto.packageName}.archivos", File(copia.ruta)).toString()
 
     override suspend fun leerResumen(uriOrigen: String): ResumenCopia = withContext(Dispatchers.IO) {
+        guardia.exigir(Permiso.HACER_COPIAS)
         val temporal = copiarATemporal(uriOrigen)
         try {
             val info = FormatoCopia.leer(temporal, ShalomDatabase.VERSION)
@@ -113,6 +120,7 @@ class GestorCopias @Inject constructor(
     }
 
     override suspend fun restaurar(uriOrigen: String) {
+        guardia.exigir(Permiso.HACER_COPIAS)
         withContext(Dispatchers.IO) { candado.withLock { restaurarSinBloquear(uriOrigen) } }
     }
 

@@ -1,6 +1,7 @@
 package com.shalomstore.app.data.repositorio
 
 import androidx.room.withTransaction
+import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.core.modelo.EstadoCliente
 import com.shalomstore.app.core.util.Ids
 import com.shalomstore.app.core.util.Textos
@@ -11,6 +12,7 @@ import com.shalomstore.app.data.local.entidades.BloqueNumeracionEntity
 import com.shalomstore.app.data.local.entidades.ClienteEntity
 import com.shalomstore.app.data.local.entidades.TiendaEntity
 import com.shalomstore.app.data.servicios.Auditor
+import com.shalomstore.app.data.servicios.Guardia
 import com.shalomstore.app.data.servicios.Sellos
 import com.shalomstore.app.domain.ErrorDeNegocio
 import com.shalomstore.app.domain.modelo.ClienteCreado
@@ -42,6 +44,7 @@ private fun TiendaEntity.aConfig() = ConfigTienda(
 
 @Singleton
 class TiendaRepositorioImpl @Inject constructor(
+    private val guardia: Guardia,
     private val sistemaDao: SistemaDao,
     private val sellos: Sellos,
     private val auditor: Auditor,
@@ -53,6 +56,7 @@ class TiendaRepositorioImpl @Inject constructor(
     override suspend fun config(): ConfigTienda = sistemaDao.tienda()?.aConfig() ?: ConfigTienda()
 
     override suspend fun guardarConfig(config: ConfigTienda) {
+        guardia.exigir(Permiso.CONFIGURAR_TIENDA)
         when {
             config.nombre.isBlank() -> throw ErrorDeNegocio("Escribí el nombre de la tienda.")
             config.diasLimiteApartado !in 1..90 -> throw ErrorDeNegocio("Los días para pagar van de 1 a 90.")
@@ -89,6 +93,7 @@ class TiendaRepositorioImpl @Inject constructor(
 
 @Singleton
 class ClientesRepositorioImpl @Inject constructor(
+    private val guardia: Guardia,
     private val db: ShalomDatabase,
     private val clienteDao: ClienteDao,
     private val sistemaDao: SistemaDao,
@@ -108,6 +113,7 @@ class ClientesRepositorioImpl @Inject constructor(
     override suspend fun buscarPorNumero(numero: Int): ClienteResumen? = clienteDao.resumenPorNumero(numero)
 
     override suspend fun crear(datos: DatosCliente, numeroManual: Int?): ClienteCreado {
+        guardia.exigirAlguno(Permiso.GESTIONAR_CLIENTES, Permiso.VENDER)
         ReglasClientes.validar(datos)?.let { throw ErrorDeNegocio(it) }
         val config = tienda.config()
         return db.withTransaction {
@@ -143,6 +149,7 @@ class ClientesRepositorioImpl @Inject constructor(
     }
 
     override suspend fun actualizar(id: String, datos: DatosCliente) {
+        guardia.exigir(Permiso.GESTIONAR_CLIENTES)
         ReglasClientes.validar(datos)?.let { throw ErrorDeNegocio(it) }
         db.withTransaction {
             val actual = clienteDao.obtener(id) ?: throw ErrorDeNegocio("El cliente ya no existe.")
@@ -169,6 +176,7 @@ class ClientesRepositorioImpl @Inject constructor(
     }
 
     override suspend fun cambiarEstado(id: String, estado: EstadoCliente) {
+        guardia.exigir(Permiso.GESTIONAR_CLIENTES)
         val actual = clienteDao.obtener(id) ?: throw ErrorDeNegocio("El cliente ya no existe.")
         if (actual.estado == estado) return
         clienteDao.guardar(actual.copy(estado = estado, sync = sellos.modificado(actual.sync)))
@@ -179,6 +187,7 @@ class ClientesRepositorioImpl @Inject constructor(
     }
 
     override suspend fun darDeBaja(id: String) {
+        guardia.exigir(Permiso.GESTIONAR_CLIENTES)
         db.withTransaction {
             val actual = clienteDao.obtener(id) ?: throw ErrorDeNegocio("El cliente ya no existe.")
             if (clienteDao.prendasApartadas(id) > 0) {

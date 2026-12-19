@@ -37,11 +37,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.shalomstore.app.core.modelo.EstadoCliente
+import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.core.util.Fechas
 import com.shalomstore.app.domain.modelo.ClienteDetalle
 import com.shalomstore.app.domain.modelo.SaldoCliente
 import com.shalomstore.app.domain.repositorio.ClientesRepositorio
+import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.DialogoConfirmar
 import com.shalomstore.app.ui.componentes.EfectoMensajes
@@ -64,7 +66,10 @@ import javax.inject.Inject
 class ClienteDetalleViewModel @Inject constructor(
     estadoGuardado: SavedStateHandle,
     private val clientes: ClientesRepositorio,
+    sesion: SesionRepositorio,
 ) : ViewModelBase() {
+
+    val puedeGestionar: Boolean = sesion.actual().puede(Permiso.GESTIONAR_CLIENTES)
 
     val clienteId: String = estadoGuardado.toRoute<RutaClienteDetalle>().clienteId
 
@@ -114,27 +119,29 @@ fun ClienteDetalleScreen(
         alVolver = alVolver,
         snackbar = snackbar,
         acciones = {
-            IconButton(onClick = { alEditar(viewModel.clienteId) }) {
-                Icon(imageVector = Icons.Filled.Edit, contentDescription = "Editar")
-            }
-            IconButton(onClick = { menuAbierto = true }) {
-                Icon(imageVector = Icons.Filled.MoreVert, contentDescription = "Más opciones")
-            }
-            DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                DropdownMenuItem(
-                    text = { Text(if (datos?.estado == EstadoCliente.BLOQUEADO) "Desbloquear" else "Bloquear (no paga)") },
-                    onClick = {
-                        menuAbierto = false
-                        viewModel.alternarBloqueo()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text("Dar de baja") },
-                    onClick = {
-                        menuAbierto = false
-                        confirmarBaja = true
-                    },
-                )
+            if (viewModel.puedeGestionar) {
+                IconButton(onClick = { alEditar(viewModel.clienteId) }) {
+                    Icon(imageVector = Icons.Filled.Edit, contentDescription = "Editar")
+                }
+                IconButton(onClick = { menuAbierto = true }) {
+                    Icon(imageVector = Icons.Filled.MoreVert, contentDescription = "Más opciones")
+                }
+                DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                    DropdownMenuItem(
+                        text = { Text(if (datos?.estado == EstadoCliente.BLOQUEADO) "Desbloquear" else "Bloquear (no paga)") },
+                        onClick = {
+                            menuAbierto = false
+                            viewModel.alternarBloqueo()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Dar de baja") },
+                        onClick = {
+                            menuAbierto = false
+                            confirmarBaja = true
+                        },
+                    )
+                }
             }
         },
     ) { relleno ->

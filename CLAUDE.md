@@ -5,6 +5,7 @@
 - Trabajar **por etapas** según `docs/04-PLAN-DE-ETAPAS.md`. Al cerrar una etapa, actualizar ese plan y los docs afectados.
 - **No eliminar ni reemplazar archivos sin revisar primero el proyecto.** Antes de cambiar algo, leer `docs/01` a `docs/03`.
 - Cada etapa termina con el APK compilado en GitHub Actions (en verde) y una explicación de qué probar.
+- Pruebas: `app/src/test` (JUnit 4). Las reglas de negocio van en `domain/reglas` en Kotlin puro para poder probarlas.
 - Todo se compila en GitHub Actions: no se depende de una computadora local.
 
 ## Reglas de código (no negociables)
@@ -20,12 +21,16 @@
 - Sin `@ForeignKey` en Room: la sincronización puede traer hijos antes que padres.
 - Número de caja: único y permanente. Nunca se reasigna ni se reutiliza.
 - Costos (`ingresos_stock`, `costos_productos`) solo con el permiso `VER_COSTOS_Y_GANANCIAS`.
+- **Permisos dos veces:** la pantalla oculta lo que no corresponde y el repositorio llama a `guardia.exigir(Permiso.X)` antes de escribir. Toda escritura nueva necesita su control.
+- La sesión sale de `SesionRepositorio.actual()`. Sin perfiles es `Sesion.DUENO_LOCAL`; bloqueado es `Sesion.SIN_ACCESO` (sin permisos).
+- PIN y códigos de recuperación solo con `core/util/Pin.kt` (PBKDF2). Nunca guardar ni mostrar un PIN en texto.
+- Copias: el formato vive en `data/copias/FormatoCopia.kt` (Kotlin puro, con pruebas). Si cambia, subir `FORMATO`.
 - Textos de la app en español rioplatense.
 
 ## Base de datos
-- Versión actual: **1** (`data/local/ShalomDatabase.kt`). Room exporta el esquema en `app/schemas/`.
-- Hasta la etapa 6 (solo datos de prueba) se puede ajustar la versión 1.
-- Desde la etapa 6: cada cambio de tablas = versión nueva + migración. **Nunca** `fallbackToDestructiveMigration`.
+- Versión actual: **1** (`ShalomDatabase.VERSION`). Room exporta el esquema en `app/schemas/`.
+- Ya hay versiones instaladas: cada cambio de tablas = `VERSION` + 1 y su migración. **Nunca** `fallbackToDestructiveMigration`.
+- Las copias guardan la versión de la base; no se restaura una copia de una versión más nueva.
 
 ## Compilación y firma
 - Versiones fijadas en `gradle/libs.versions.toml` (Gradle 8.10.2, AGP 8.7.3, Kotlin 2.0.21, KSP 2.0.21-1.0.25). No actualizar a mitad de una etapa.

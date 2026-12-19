@@ -64,10 +64,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.shalomstore.app.core.util.Pin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -520,3 +522,26 @@ fun BotonesFoto(
 
 /** Ícono + texto, para tarjetas de acceso rápido. */
 data class Atajo(val titulo: String, val icono: ImageVector, val alTocar: () -> Unit)
+
+/** Campo para escribir un PIN: solo números y oculto con puntos. */
+@Composable
+fun CampoPin(
+    valor: String,
+    alCambiar: (String) -> Unit,
+    etiqueta: String,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = { nuevo -> alCambiar(nuevo.filter { it.isDigit() }.take(Pin.LARGO_MAXIMO)) },
+        label = { Text(etiqueta) },
+        modifier = modifier.fillMaxWidth(),
+        singleLine = true,
+        isError = error != null,
+        supportingText = error?.let { texto -> @Composable { Text(texto) } },
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+    )
+}
+

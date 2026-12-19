@@ -63,6 +63,18 @@ flowchart LR
 
 ## 5. Usuarios, roles y permisos
 
+### Hoy (etapa 7): perfiles con PIN en el celular
+- Sin perfiles, la app se usa como dueño/a sin pedir nada.
+- **Activar perfiles:** el dueño/a pone su nombre y un PIN de 4 a 6 números. La app le muestra un
+  **código de recuperación** (ej. `K7MQ-3XPA`) para anotar en papel: sirve si se olvida el PIN.
+- **Empleados:** nombre, rol, permisos sueltos y su PIN. Se pueden desactivar (no se borran: lo que hicieron queda registrado).
+- Al abrir la app se elige **quién la usa** y se pone el PIN. "Cambiar de usuario" vuelve a esa pantalla.
+- Después de 5 PIN equivocados hay que esperar 30 segundos (y el doble cada error más).
+- El PIN no se guarda: se guarda un cálculo (PBKDF2) que no se puede revertir. Los PIN viajan dentro de las copias.
+- Los permisos se controlan dos veces: la pantalla oculta lo que no corresponde y, al guardar, `Guardia` rechaza la acción.
+
+### Etapa 8: cuentas con Firebase (varios celulares)
+
 **Ingreso:** email y contraseña con Firebase Authentication.
 
 - **Crear la tienda:** quien la crea queda como **Dueño/a** (puede todo, no se le pueden quitar permisos).
@@ -99,15 +111,19 @@ El código de estos permisos está en `core/modelo/Permisos.kt` y las reglas del
 - Se guardan en la carpeta privada de la app y se suben a la nube detrás de un "adaptador" (`AlmacenFotos`), así se puede cambiar de servicio sin tocar el resto.
 - **Arranque gratis y sin tarjeta:** Firebase Storage hoy exige el plan Blaze (con tarjeta), así que las fotos comprimidas se guardan en Firestore, dentro de su cuota gratuita. Si un día la tienda crece mucho, se pasa a Firebase Storage cambiando solo el adaptador.
 
-## 7. Copias de seguridad
+## 7. Copias de seguridad (etapa 6, ya funcionando)
 
 | Tipo | Cómo |
 |---|---|
-| **Nube** | Firestore es una copia viva. Si se pierde o se rompe un celular: se instala la app, se entra con el usuario y baja todo. |
-| **Automática** | Todos los días, en el celular del dueño: un archivo `.zip` con todos los datos y las fotos. Se guardan las últimas 7. |
-| **A Google Drive** | Se elige una carpeta (puede ser de Drive) con el selector de Android y la copia automática se guarda también ahí. |
-| **Manual** | Botón "Exportar copia" → compartir por WhatsApp, Drive o mail. |
-| **Restaurar** | Solo el dueño, con vista previa de qué contiene la copia y confirmación. |
-| **Exportar planillas** | Clientes, deudas, ventas y stock a CSV (se abre en Excel o Google Sheets). |
+| **Automática** | Una vez por día (WorkManager, aunque la app esté cerrada y con batería suficiente). Quedan las últimas 7 en el celular. |
+| **Manual** | Botón "Hacer copia ahora" en *Más → Copias de seguridad y planillas*. Quedan las últimas 10. |
+| **A Google Drive** | "Guardar en…" abre el selector de Android: se elige Drive (o cualquier carpeta) y se guarda el `.zip`. |
+| **Compartir** | Por WhatsApp, mail, etc. |
+| **Restaurar** | Con permiso de copias. Antes muestra qué contiene (fecha, clientes, prendas, pagos, fotos) y pide confirmar. Hace una copia "antes de restaurar" (quedan 3) y reinicia la app. |
+| **Planillas CSV** | Clientes y saldos, ventas, stock, pagos y gastos. Separador `;` y coma decimal para Excel en español. |
+| **Nube (etapa 8)** | Firestore será una copia viva: si se pierde un celular, se entra con el usuario y baja todo. |
 
-Las copias tienen **número de versión de formato**, para que una copia vieja se pueda restaurar en una versión nueva de la app.
+**Qué tiene el `.zip`:** `info.properties` (versión de formato, versión de base, fecha, cantidades), `shalom_store.db`
+(la base completa, marcada sin WAL para abrirse sola) y `fotos/`. Al restaurar se revisa todo antes de tocar nada:
+que sea una copia de SHALOM STORE, que no sea de una versión más nueva, que la base esté sana (`PRAGMA quick_check`)
+y se ignoran nombres raros dentro del `.zip`. El formato está en `data/copias/FormatoCopia.kt`, con pruebas.

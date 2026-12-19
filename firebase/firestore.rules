@@ -2,7 +2,7 @@ rules_version = '2';
 
 // =============================================================================
 // SHALOM STORE - Reglas de seguridad de Cloud Firestore
-// BORRADOR (etapa 0). Se completan y publican en las etapas 5 y 6.
+// BORRADOR. Se completan y publican en la etapa 8 (cuentas y sincronizacion).
 //
 // Idea central:
 //  - Nadie entra si no es miembro ACTIVO de la tienda.
@@ -60,7 +60,7 @@ service cloud.firestore {
           && uid == request.auth.uid
           && getAfter(/databases/$(database)/documents/tiendas/$(tiendaId)).data.duenoUid == request.auth.uid
           && request.resource.data.rol == 'DUENO';
-        // (Etapa 5) Alta de empleados con codigo de invitacion.
+        // (Etapa 8) Alta de empleados con codigo de invitacion.
         // Nadie puede modificar al duenio ni convertirse en duenio.
         allow update: if puede(tiendaId, 'GESTIONAR_USUARIOS')
           && resource.data.rol != 'DUENO'
@@ -110,7 +110,7 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // (Etapa 6) Cambiar precioVenta exigira ademas EDITAR_PRECIOS.
+      // (Etapa 8) Cambiar precioVenta exigira ademas EDITAR_PRECIOS (en la app ya lo controla Guardia).
       match /productos/{id} {
         allow read: if esMiembroActivo(tiendaId);
         allow create, update: if puede(tiendaId, 'GESTIONAR_INVENTARIO') && selloValido();
@@ -159,7 +159,7 @@ service cloud.firestore {
       match /items_caja/{id} {
         allow read: if esMiembroActivo(tiendaId);
         allow create: if puede(tiendaId, 'VENDER') && selloValido();
-        // (Etapa 6) Se afina por tipo de cambio: cancelar exige CANCELAR_APARTADOS.
+        // (Etapa 8) Se afina por tipo de cambio: cancelar exige CANCELAR_APARTADOS.
         allow update: if (puede(tiendaId, 'VENDER')
             || puede(tiendaId, 'CANCELAR_APARTADOS')
             || puede(tiendaId, 'GESTIONAR_ENTREGAS'))
@@ -213,7 +213,7 @@ service cloud.firestore {
       }
     }
 
-    // (Etapa 5) Codigos de invitacion para sumar empleados.
+    // (Etapa 8) Codigos de invitacion para sumar empleados.
     match /invitaciones/{codigo} {
       allow read: if autenticado();
       allow create: if autenticado()

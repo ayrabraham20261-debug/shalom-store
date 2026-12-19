@@ -6,6 +6,7 @@ import com.shalomstore.app.core.util.Reloj
 import com.shalomstore.app.data.local.ShalomDatabase
 import com.shalomstore.app.data.local.dao.ClienteDao
 import com.shalomstore.app.data.local.dao.ExportacionDao
+import com.shalomstore.app.data.local.dao.UsuarioDao
 import com.shalomstore.app.data.local.dao.FinanzasDao
 import com.shalomstore.app.data.local.dao.InventarioDao
 import com.shalomstore.app.data.local.dao.ResumenDao
@@ -46,6 +47,9 @@ object BaseDeDatosModule {
 
     @Provides
     fun proveerFinanzasDao(baseDeDatos: ShalomDatabase): FinanzasDao = baseDeDatos.finanzasDao()
+
+    @Provides
+    fun proveerUsuarioDao(baseDeDatos: ShalomDatabase): UsuarioDao = baseDeDatos.usuarioDao()
 
     @Provides
     fun proveerExportacionDao(baseDeDatos: ShalomDatabase): ExportacionDao = baseDeDatos.exportacionDao()

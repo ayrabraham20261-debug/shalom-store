@@ -1,6 +1,7 @@
 package com.shalomstore.app.data.repositorio
 
 import androidx.room.withTransaction
+import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.core.modelo.EstadoCliente
 import com.shalomstore.app.core.modelo.EstadoEntrega
 import com.shalomstore.app.core.modelo.EstadoItem
@@ -20,6 +21,7 @@ import com.shalomstore.app.data.local.entidades.MovimientoStockEntity
 import com.shalomstore.app.data.local.entidades.PagoEntity
 import com.shalomstore.app.data.local.entidades.TransmisionEntity
 import com.shalomstore.app.data.servicios.Auditor
+import com.shalomstore.app.data.servicios.Guardia
 import com.shalomstore.app.data.servicios.Sellos
 import com.shalomstore.app.domain.ErrorDeNegocio
 import com.shalomstore.app.domain.ErrorSinStock
@@ -39,6 +41,7 @@ import javax.inject.Singleton
 
 @Singleton
 class VentasRepositorioImpl @Inject constructor(
+    private val guardia: Guardia,
     private val db: ShalomDatabase,
     private val ventasDao: VentasDao,
     private val clienteDao: ClienteDao,
@@ -56,6 +59,7 @@ class VentasRepositorioImpl @Inject constructor(
     override fun observarTransmision(id: String): Flow<TransmisionResumen?> = ventasDao.observarTransmision(id)
 
     override suspend fun iniciarLive(titulo: String): String = db.withTransaction {
+        guardia.exigir(Permiso.VENDER)
         if (ventasDao.idLiveActivo() != null) throw ErrorDeNegocio("Ya hay un live en curso. Finalizalo antes de empezar otro.")
         val transmision = TransmisionEntity(
             id = Ids.nuevo(),
@@ -68,6 +72,7 @@ class VentasRepositorioImpl @Inject constructor(
     }
 
     override suspend fun finalizarLive(id: String) {
+        guardia.exigir(Permiso.VENDER)
         val actual = ventasDao.transmision(id) ?: throw ErrorDeNegocio("El live ya no existe.")
         if (actual.estado == EstadoTransmision.FINALIZADA) return
         ventasDao.guardarTransmision(
@@ -88,6 +93,7 @@ class VentasRepositorioImpl @Inject constructor(
     override fun observarCajasAbiertas(): Flow<List<CajaAbierta>> = ventasDao.observarCajasAbiertas()
 
     override suspend fun apartar(solicitud: SolicitudApartado): String = db.withTransaction {
+        guardia.exigir(Permiso.VENDER)
         val cliente = clienteDao.obtener(solicitud.clienteId)
         if (cliente == null || cliente.sync.deleted) throw ErrorDeNegocio("El cliente ya no existe.")
         ReglasVentas.validarApartado(solicitud, cliente.estado == EstadoCliente.BLOQUEADO)?.let { throw ErrorDeNegocio(it) }
@@ -133,6 +139,7 @@ class VentasRepositorioImpl @Inject constructor(
     }
 
     override suspend fun cancelarApartado(itemId: String, motivo: String) {
+        guardia.exigir(Permiso.CANCELAR_APARTADOS)
         db.withTransaction {
             val item = ventasDao.item(itemId) ?: throw ErrorDeNegocio("La prenda ya no está en la caja.")
             if (item.estado != EstadoItem.APARTADO) throw ErrorDeNegocio("Solo se pueden cancelar prendas apartadas.")
@@ -186,6 +193,7 @@ class VentasRepositorioImpl @Inject constructor(
         referencia: String,
         nota: String,
     ): String {
+        guardia.exigir(Permiso.REGISTRAR_PAGOS)
         ReglasVentas.validarPago(monto)?.let { throw ErrorDeNegocio(it) }
         val cliente = clienteDao.obtener(clienteId) ?: throw ErrorDeNegocio("El cliente ya no existe.")
         val pago = PagoEntity(
@@ -208,6 +216,7 @@ class VentasRepositorioImpl @Inject constructor(
     }
 
     override suspend fun anularPago(pagoId: String, motivo: String) {
+        guardia.exigir(Permiso.ANULAR_PAGOS)
         if (motivo.isBlank()) throw ErrorDeNegocio("Escribí el motivo de la anulación.")
         val pago = ventasDao.pago(pagoId) ?: throw ErrorDeNegocio("El pago ya no existe.")
         if (pago.anulado) throw ErrorDeNegocio("Ese pago ya estaba anulado.")
@@ -225,6 +234,7 @@ class VentasRepositorioImpl @Inject constructor(
     override fun observarEntregas(clienteId: String): Flow<List<EntregaVista>> = ventasDao.observarEntregas(clienteId)
 
     override suspend fun crearEntrega(clienteId: String, itemIds: List<String>, datos: DatosEntrega): String {
+        guardia.exigir(Permiso.GESTIONAR_ENTREGAS)
         ReglasVentas.validarEntrega(itemIds.size, datos)?.let { throw ErrorDeNegocio(it) }
         return db.withTransaction {
             val cliente = clienteDao.obtener(clienteId) ?: throw ErrorDeNegocio("El cliente ya no existe.")
@@ -263,12 +273,14 @@ class VentasRepositorioImpl @Inject constructor(
     }
 
     override suspend fun marcarEntregada(entregaId: String) {
+        guardia.exigir(Permiso.GESTIONAR_ENTREGAS)
         val entrega = ventasDao.entrega(entregaId) ?: throw ErrorDeNegocio("La entrega ya no existe.")
         if (entrega.estado == EstadoEntrega.ENTREGADA) return
         ventasDao.guardarEntrega(entrega.copy(estado = EstadoEntrega.ENTREGADA, sync = sellos.modificado(entrega.sync)))
     }
 
     override suspend fun registrarDevolucion(itemId: String, volverAlStock: Boolean, motivo: String) {
+        guardia.exigir(Permiso.CANCELAR_APARTADOS)
         if (motivo.isBlank()) throw ErrorDeNegocio("Escribí el motivo de la devolución.")
         db.withTransaction {
             val item = ventasDao.item(itemId) ?: throw ErrorDeNegocio("La prenda ya no existe.")

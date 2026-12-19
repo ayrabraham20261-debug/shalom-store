@@ -1,5 +1,9 @@
 package com.shalomstore.app.domain.repositorio
 
+import com.shalomstore.app.domain.modelo.Usuario
+import com.shalomstore.app.domain.modelo.RegistroCambio
+import com.shalomstore.app.domain.modelo.EstadoAcceso
+import com.shalomstore.app.domain.modelo.DatosUsuario
 import com.shalomstore.app.core.modelo.EstadoCliente
 import com.shalomstore.app.core.modelo.MetodoPago
 import com.shalomstore.app.core.modelo.TipoPago
@@ -42,6 +46,36 @@ import kotlinx.coroutines.flow.StateFlow
 interface SesionRepositorio {
     val sesion: StateFlow<Sesion>
     fun actual(): Sesion = sesion.value
+}
+
+/** Entrar y salir con PIN en este celular. */
+interface AccesoRepositorio {
+    val estado: StateFlow<EstadoAcceso>
+
+    /** Perfiles activos que tienen PIN en este celular. */
+    fun observarPerfiles(): Flow<List<Usuario>>
+
+    /** Entra con el PIN. Si está mal, avisa (y después de varios errores hay que esperar). */
+    suspend fun ingresar(usuarioId: String, pin: String)
+
+    /** Con el código de recuperación, el dueño/a pone un PIN nuevo. Devuelve el código nuevo (todavía no entra). */
+    suspend fun recuperarDueno(codigo: String, pinNuevo: String): String
+
+    /** "Cambiar de usuario": vuelve a la pantalla de perfiles. */
+    fun bloquear()
+}
+
+interface UsuariosRepositorio {
+    fun observarUsuarios(): Flow<List<Usuario>>
+    suspend fun usuario(id: String): Usuario?
+
+    /** El dueño/a pone su PIN y desde ahí cada persona entra con el suyo. Devuelve el código de recuperación. */
+    suspend fun activarPerfiles(nombreDueno: String, pin: String): String
+
+    /** Crea o edita un empleado. Al crear, el PIN es obligatorio. */
+    suspend fun guardar(id: String?, datos: DatosUsuario, pinNuevo: String?): String
+    suspend fun cambiarPin(usuarioId: String, pinNuevo: String)
+    fun observarRegistro(limite: Int = 300): Flow<List<RegistroCambio>>
 }
 
 interface TiendaRepositorio {

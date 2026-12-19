@@ -31,10 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.domain.modelo.Categoria
 import com.shalomstore.app.domain.modelo.ProductoResumen
 import com.shalomstore.app.domain.repositorio.InventarioRepositorio
+import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.ui.componentes.CampoBusqueda
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.EstadoVacio
@@ -58,7 +60,10 @@ import javax.inject.Inject
 @HiltViewModel
 class InventarioViewModel @Inject constructor(
     repositorio: InventarioRepositorio,
+    sesion: SesionRepositorio,
 ) : ViewModelBase() {
+
+    val puedeCrear: Boolean = sesion.actual().puede(Permiso.GESTIONAR_INVENTARIO)
 
     private val textoBusqueda = MutableStateFlow("")
     val busqueda: StateFlow<String> = textoBusqueda.asStateFlow()
@@ -96,11 +101,13 @@ fun InventarioScreen(
     PantallaPrincipal(
         titulo = "Inventario",
         botonFlotante = {
-            ExtendedFloatingActionButton(
-                onClick = alNuevoProducto,
-                icon = { Icon(imageVector = Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Nueva prenda") },
-            )
+            if (viewModel.puedeCrear) {
+                ExtendedFloatingActionButton(
+                    onClick = alNuevoProducto,
+                    icon = { Icon(imageVector = Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Nueva prenda") },
+                )
+            }
         },
     ) { relleno ->
         Column(

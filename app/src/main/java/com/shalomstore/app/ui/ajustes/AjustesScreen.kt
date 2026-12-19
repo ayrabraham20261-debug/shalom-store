@@ -146,8 +146,6 @@ fun AjustesScreen(
                 ayuda = "Para dar de alta clientes sin internet cuando haya varios celulares.",
             )
             Button(onClick = viewModel::guardar, modifier = Modifier.fillMaxWidth()) { Text("Guardar ajustes") }
-
-            SeccionCopias(snackbar = snackbar)
         }
     }
 }

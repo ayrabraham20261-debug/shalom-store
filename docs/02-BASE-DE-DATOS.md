@@ -69,8 +69,8 @@ erDiagram
 ### `usuarios` — personas de la tienda
 | Campo | Tipo | Nota |
 |---|---|---|
-| id | TEXT | Mismo id que Firebase Authentication |
-| nombre, email | TEXT | |
+| id | TEXT | Id propio (al llegar Firebase, se vincula con la cuenta) |
+| nombre, email | TEXT | `email` vacío para los perfiles con PIN |
 | rol | TEXT | `DUENO`, `ADMINISTRADOR`, `ENCARGADO`, `VENDEDOR`, `PERSONALIZADO` |
 | permisos | TEXT | Lista de permisos (ver doc 03) |
 | activo | INTEGER | 0 = sin acceso |
@@ -188,6 +188,8 @@ stateDiagram-v2
 ### Tablas internas (solo en el celular, no se sincronizan)
 - `bloques_numeracion`: números de caja reservados por este celular (`desde`, `hasta`, `siguiente`).
 - `sync_cursores`: hasta dónde se descargó cada colección.
+- `pines_locales`: el PIN de cada perfil **en este celular** (`usuarioId`, `pinHash`, `recuperacionHash` del dueño/a).
+  Se guarda el resultado de PBKDF2, nunca el PIN. Viaja dentro de las copias de seguridad.
 
 ## 5. Cálculos
 
@@ -224,6 +226,6 @@ Las reglas de seguridad (borrador) están en `firebase/firestore.rules`.
 
 ## 7. Cambios futuros de la base
 
-- Versión actual: **1**. Room guarda la "foto" de cada versión en `app/schemas/` (se genera al compilar).
-- Hasta la etapa 6 (datos de prueba) se puede ajustar la versión 1.
-- Desde que haya datos reales: **cada cambio = nueva versión + migración**. Nunca se usa el borrado automático de datos.
+- Versión actual: **1** (`ShalomDatabase.VERSION`: 19 tablas y 2 vistas). Room guarda la "foto" de cada versión en `app/schemas/` (se genera al compilar).
+- Desde la primera versión instalada: **cada cambio = nueva versión + migración**. Nunca se usa el borrado automático de datos.
+- Las copias de seguridad guardan la versión de la base: una copia vieja se restaura en una app nueva (Room corre las migraciones al abrirla); una copia de una app más nueva se rechaza con un aviso.

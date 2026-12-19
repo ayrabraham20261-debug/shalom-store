@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.shalomstore.app.data.local.dao.ClienteDao
 import com.shalomstore.app.data.local.dao.ExportacionDao
+import com.shalomstore.app.data.local.dao.UsuarioDao
 import com.shalomstore.app.data.local.dao.FinanzasDao
 import com.shalomstore.app.data.local.dao.InventarioDao
 import com.shalomstore.app.data.local.dao.ResumenDao
@@ -23,6 +24,7 @@ import com.shalomstore.app.data.local.entidades.ItemCajaEntity
 import com.shalomstore.app.data.local.entidades.MovimientoStockEntity
 import com.shalomstore.app.data.local.entidades.PagoEntity
 import com.shalomstore.app.data.local.entidades.ProductoEntity
+import com.shalomstore.app.data.local.entidades.PinLocalEntity
 import com.shalomstore.app.data.local.entidades.SyncCursorEntity
 import com.shalomstore.app.data.local.entidades.TiendaEntity
 import com.shalomstore.app.data.local.entidades.TransmisionEntity
@@ -35,7 +37,7 @@ import com.shalomstore.app.data.local.vistas.VistaStockVariante
  * Base de datos del celular: la fuente de verdad de la app.
  * Diseño completo en docs/02-BASE-DE-DATOS.md.
  *
- * IMPORTANTE: desde la etapa 6 (datos reales), cada cambio de tablas = versión nueva + migración.
+ * IMPORTANTE: ya hay versiones instaladas. Cada cambio de tablas = VERSION + 1 y su migración (nunca borrar datos).
  */
 @Database(
     entities = [
@@ -63,6 +65,7 @@ import com.shalomstore.app.data.local.vistas.VistaStockVariante
         FotoEntity::class,
         BloqueNumeracionEntity::class,
         SyncCursorEntity::class,
+        PinLocalEntity::class,
     ],
     views = [
         VistaStockVariante::class,
@@ -81,6 +84,7 @@ abstract class ShalomDatabase : RoomDatabase() {
     abstract fun ventasDao(): VentasDao
     abstract fun finanzasDao(): FinanzasDao
     abstract fun exportacionDao(): ExportacionDao
+    abstract fun usuarioDao(): UsuarioDao
 
     companion object {
         const val NOMBRE_ARCHIVO = "shalom_store.db"

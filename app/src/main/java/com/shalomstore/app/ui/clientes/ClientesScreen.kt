@@ -29,9 +29,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.shalomstore.app.core.modelo.EstadoCliente
+import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.domain.modelo.ClienteResumen
 import com.shalomstore.app.domain.repositorio.ClientesRepositorio
+import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.ui.componentes.CampoBusqueda
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.EstadoVacio
@@ -55,7 +57,10 @@ import javax.inject.Inject
 @HiltViewModel
 class ClientesViewModel @Inject constructor(
     repositorio: ClientesRepositorio,
+    sesion: SesionRepositorio,
 ) : ViewModelBase() {
+
+    val puedeCrear: Boolean = sesion.actual().let { it.puede(Permiso.GESTIONAR_CLIENTES) || it.puede(Permiso.VENDER) }
 
     private val textoBusqueda = MutableStateFlow("")
     val busqueda: StateFlow<String> = textoBusqueda.asStateFlow()
@@ -83,11 +88,13 @@ fun ClientesScreen(
     PantallaPrincipal(
         titulo = "Clientes",
         botonFlotante = {
-            ExtendedFloatingActionButton(
-                onClick = alNuevoCliente,
-                icon = { Icon(imageVector = Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Nuevo cliente") },
-            )
+            if (viewModel.puedeCrear) {
+                ExtendedFloatingActionButton(
+                    onClick = alNuevoCliente,
+                    icon = { Icon(imageVector = Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Nuevo cliente") },
+                )
+            }
         },
     ) { relleno ->
         Column(

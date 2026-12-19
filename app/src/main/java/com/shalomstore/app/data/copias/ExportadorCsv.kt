@@ -2,11 +2,13 @@ package com.shalomstore.app.data.copias
 
 import android.content.Context
 import android.net.Uri
+import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.core.modelo.TipoPago
 import com.shalomstore.app.core.util.Csv
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.core.util.Fechas
 import com.shalomstore.app.data.local.dao.ExportacionDao
+import com.shalomstore.app.data.servicios.Guardia
 import com.shalomstore.app.domain.ErrorDeNegocio
 import com.shalomstore.app.domain.modelo.Planilla
 import com.shalomstore.app.domain.repositorio.ExportacionRepositorio
@@ -21,9 +23,11 @@ import javax.inject.Singleton
 class ExportadorCsv @Inject constructor(
     @ApplicationContext private val contexto: Context,
     private val dao: ExportacionDao,
+    private val guardia: Guardia,
 ) : ExportacionRepositorio {
 
     override suspend fun exportar(planilla: Planilla, uriDestino: String) {
+        guardia.exigir(Permiso.VER_REPORTES)
         withContext(Dispatchers.IO) {
             val contenido = armar(planilla)
             val salida = contexto.contentResolver.openOutputStream(Uri.parse(uriDestino))

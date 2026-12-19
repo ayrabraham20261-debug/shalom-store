@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.shalomstore.app.ui.navegacion.ShalomNavHost
+import com.shalomstore.app.ui.RaizApp
 import com.shalomstore.app.ui.tema.ShalomTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -16,7 +16,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ShalomTheme {
-                ShalomNavHost()
+                RaizApp()
             }
         }
     }

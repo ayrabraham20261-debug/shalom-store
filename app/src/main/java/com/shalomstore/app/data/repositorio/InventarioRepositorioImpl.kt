@@ -1,6 +1,7 @@
 package com.shalomstore.app.data.repositorio
 
 import androidx.room.withTransaction
+import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.core.modelo.TipoMovimiento
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.core.util.Ids
@@ -14,6 +15,7 @@ import com.shalomstore.app.data.local.entidades.MovimientoStockEntity
 import com.shalomstore.app.data.local.entidades.ProductoEntity
 import com.shalomstore.app.data.local.entidades.VarianteEntity
 import com.shalomstore.app.data.servicios.Auditor
+import com.shalomstore.app.data.servicios.Guardia
 import com.shalomstore.app.data.servicios.Sellos
 import com.shalomstore.app.domain.ErrorDeNegocio
 import com.shalomstore.app.domain.modelo.Categoria
@@ -33,6 +35,7 @@ import javax.inject.Singleton
 
 @Singleton
 class InventarioRepositorioImpl @Inject constructor(
+    private val guardia: Guardia,
     private val db: ShalomDatabase,
     private val dao: InventarioDao,
     private val sellos: Sellos,
@@ -42,6 +45,7 @@ class InventarioRepositorioImpl @Inject constructor(
     override fun observarCategorias(): Flow<List<Categoria>> = dao.observarCategorias()
 
     override suspend fun crearCategoria(nombre: String): Categoria {
+        guardia.exigir(Permiso.GESTIONAR_INVENTARIO)
         val limpio = nombre.trim()
         if (limpio.isBlank()) throw ErrorDeNegocio("Escribí el nombre de la categoría.")
         dao.categoriaPorNombre(limpio)?.let { return Categoria(it.id, it.nombre) }
@@ -78,12 +82,14 @@ class InventarioRepositorioImpl @Inject constructor(
     override suspend fun sugerirCodigo(): String = ReglasInventario.sugerirCodigo(dao.cantidadProductos())
 
     override suspend fun guardarProducto(id: String?, datos: DatosProducto): String {
+        guardia.exigir(Permiso.GESTIONAR_INVENTARIO)
         ReglasInventario.validar(datos)?.let { throw ErrorDeNegocio(it) }
         return db.withTransaction {
             val productoId = id ?: Ids.nuevo()
             val codigo = datos.codigo.trim().uppercase()
             if (dao.existeCodigo(codigo, productoId)) throw ErrorDeNegocio("El código $codigo ya lo usa otra prenda.")
             val actual = id?.let { dao.producto(it) }
+            if (actual != null && actual.precioVenta != datos.precioVenta) guardia.exigir(Permiso.EDITAR_PRECIOS)
 
             dao.guardarProducto(
                 ProductoEntity(
@@ -158,6 +164,7 @@ class InventarioRepositorioImpl @Inject constructor(
         costoUnitario: Long?,
         proveedor: String,
     ) {
+        guardia.exigir(Permiso.GESTIONAR_INVENTARIO)
         val validas = lineas.filter { it.cantidad > 0 }
         if (validas.isEmpty()) throw ErrorDeNegocio("Indicá cuántas prendas entraron.")
         if (costoUnitario != null && costoUnitario < 0) throw ErrorDeNegocio("El costo no puede ser negativo.")
@@ -203,6 +210,7 @@ class InventarioRepositorioImpl @Inject constructor(
     }
 
     override suspend fun ajustarStock(varianteId: String, cantidad: Int, motivo: String) {
+        guardia.exigir(Permiso.GESTIONAR_INVENTARIO)
         if (cantidad == 0) throw ErrorDeNegocio("La cantidad no puede ser 0.")
         if (motivo.isBlank()) throw ErrorDeNegocio("Escribí el motivo del ajuste.")
         db.withTransaction {
@@ -228,6 +236,7 @@ class InventarioRepositorioImpl @Inject constructor(
     }
 
     override suspend fun cambiarActivo(productoId: String, activo: Boolean) {
+        guardia.exigir(Permiso.GESTIONAR_INVENTARIO)
         val actual = dao.producto(productoId) ?: throw ErrorDeNegocio("La prenda ya no existe.")
         if (actual.activo == activo) return
         dao.guardarProducto(actual.copy(activo = activo, sync = sellos.modificado(actual.sync)))

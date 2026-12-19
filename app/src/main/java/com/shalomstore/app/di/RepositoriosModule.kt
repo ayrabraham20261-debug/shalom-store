@@ -3,6 +3,7 @@ package com.shalomstore.app.di
 import com.shalomstore.app.data.copias.ExportadorCsv
 import com.shalomstore.app.data.copias.GestorCopias
 import com.shalomstore.app.data.repositorio.ClientesRepositorioImpl
+import com.shalomstore.app.data.repositorio.UsuariosRepositorioImpl
 import com.shalomstore.app.data.repositorio.FinanzasRepositorioImpl
 import com.shalomstore.app.data.repositorio.InventarioRepositorioImpl
 import com.shalomstore.app.data.repositorio.ResumenRepositorioImpl
@@ -10,7 +11,9 @@ import com.shalomstore.app.data.repositorio.TiendaRepositorioImpl
 import com.shalomstore.app.data.repositorio.VentasRepositorioImpl
 import com.shalomstore.app.data.servicios.FotosRepositorioImpl
 import com.shalomstore.app.data.servicios.SesionLocal
+import com.shalomstore.app.domain.repositorio.AccesoRepositorio
 import com.shalomstore.app.domain.repositorio.ClientesRepositorio
+import com.shalomstore.app.domain.repositorio.UsuariosRepositorio
 import com.shalomstore.app.domain.repositorio.CopiasRepositorio
 import com.shalomstore.app.domain.repositorio.ExportacionRepositorio
 import com.shalomstore.app.domain.repositorio.FinanzasRepositorio
@@ -35,6 +38,12 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun vincularSesion(impl: SesionLocal): SesionRepositorio
+
+    @Binds
+    abstract fun vincularAcceso(impl: SesionLocal): AccesoRepositorio
+
+    @Binds
+    abstract fun vincularUsuarios(impl: UsuariosRepositorioImpl): UsuariosRepositorio
 
     @Binds
     abstract fun vincularTienda(impl: TiendaRepositorioImpl): TiendaRepositorio

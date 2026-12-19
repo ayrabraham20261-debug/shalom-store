@@ -45,3 +45,15 @@ data object RutaReportes
 
 @Serializable
 data object RutaAjustes
+
+@Serializable
+data object RutaCopias
+
+@Serializable
+data object RutaUsuarios
+
+@Serializable
+data class RutaUsuarioForm(val usuarioId: String? = null)
+
+@Serializable
+data object RutaRegistro

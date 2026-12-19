@@ -5,8 +5,22 @@ App Android profesional: funciona **con y sin internet** y en **varios celulares
 
 ## Estado
 
-**Etapa 0 lista:** arquitectura, base de datos y proyecto base.
-Avance completo en el [plan de etapas](docs/04-PLAN-DE-ETAPAS.md).
+**Etapas 0 a 7 listas:** clientes con número de caja, inventario con talles y colores, Modo Live,
+cajas y apartados, pagos y deudas, entregas, gastos y ganancias, reportes, copias de seguridad,
+planillas para Excel, y usuarios con PIN y permisos.
+
+**Próxima (etapa 8):** cuentas y sincronización entre varios celulares con Firebase
+(hace falta crear el proyecto de Firebase). Detalle en el [plan de etapas](docs/04-PLAN-DE-ETAPAS.md).
+
+## Qué hace la app hoy
+
+| Sección | Qué se puede hacer |
+|---|---|
+| **Inicio** | Live en curso, lo vendido y cobrado hoy, cajas abiertas, deuda total |
+| **Live** | Iniciar el live y apartar en segundos: número de caja → código → talle/color |
+| **Clientes** | Ficha con foto, @ de TikTok, número de caja permanente, caja, pagos, entregas e historial |
+| **Inventario** | Prendas con código, foto, talles, colores, stock, ingresos con costo y ajustes |
+| **Más** | Cobranzas y deudores, reportes y ganancias, gastos, copias, planillas, usuarios, registro de cambios, ajustes |
 
 ## Bajar el APK al celular
 
@@ -26,12 +40,13 @@ Avance completo en el [plan de etapas](docs/04-PLAN-DE-ETAPAS.md).
 
 ## Tecnología
 
-Kotlin · Jetpack Compose (Material 3) · Hilt · Room (SQLite) · Firebase Authentication + Cloud Firestore (desde la etapa 5) · WorkManager · GitHub Actions.
+Kotlin · Jetpack Compose (Material 3) · Hilt · Room (SQLite) · WorkManager · GitHub Actions · Firebase Authentication + Cloud Firestore (etapa 8).
 
 ## Compilación
 
 - **Automática:** cada cambio en `main` dispara GitHub Actions (`.github/workflows/android.yml`): compila, corre las pruebas y publica el APK en Releases.
 - **En una computadora:** `./gradlew assembleDebug` (requiere JDK 17 y Android SDK).
+- **Pruebas automáticas:** `./gradlew testDebugUnitTest` (reglas de negocio, dinero, copias de seguridad, PIN y permisos).
 
 ## Estructura
 

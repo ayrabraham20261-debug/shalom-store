@@ -37,3 +37,16 @@ data class SyncCursorEntity(
     val ultimoServerUpdatedAt: Long,
     val ultimaSincronizacion: Long,
 )
+
+/**
+ * PIN de cada perfil en este celular. No se sincroniza con otros celulares (en cada uno se pone el suyo),
+ * pero sí viaja dentro de las copias de seguridad. Se guarda el resultado de PBKDF2, nunca el PIN.
+ */
+@Entity(tableName = "pines_locales")
+data class PinLocalEntity(
+    @PrimaryKey val usuarioId: String,
+    val pinHash: String,
+    /** Solo el dueño/a: código para recuperar el acceso si se olvida el PIN. */
+    val recuperacionHash: String? = null,
+    val actualizado: Long,
+)

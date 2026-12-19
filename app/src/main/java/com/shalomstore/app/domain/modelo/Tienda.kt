@@ -17,7 +17,7 @@ data class ConfigTienda(
     val tamanoBloqueNumeracion: Int = 10,
 )
 
-/** Quién está usando la app y qué puede hacer. Hasta la etapa de usuarios, el celular es del dueño/a. */
+/** Quién está usando la app y qué puede hacer. Sin perfiles con PIN, el celular es del dueño/a. */
 data class Sesion(
     val usuarioId: String?,
     val nombre: String,
@@ -32,6 +32,14 @@ data class Sesion(
             nombre = "Dueño/a",
             rol = Rol.DUENO,
             permisos = Permiso.entries.toSet(),
+        )
+
+        /** Celular bloqueado: nadie entró todavía con su PIN. No puede hacer nada. */
+        val SIN_ACCESO = Sesion(
+            usuarioId = null,
+            nombre = "Sin usuario",
+            rol = Rol.PERSONALIZADO,
+            permisos = emptySet(),
         )
     }
 }

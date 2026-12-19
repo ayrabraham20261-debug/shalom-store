@@ -59,26 +59,29 @@ Reglas que no se rompen:
 
 ```
 app/src/main/java/com/shalomstore/app/
-├── ShalomApp.kt              ← arranque de la app (Hilt)
+├── ShalomApp.kt              ← arranque de la app (Hilt) y copia diaria automática
 ├── MainActivity.kt
 ├── core/
 │   ├── modelo/               ← permisos, roles y estados (enums del negocio)
-│   └── util/                 ← Dinero (centavos), Textos (búsqueda), Ids
+│   └── util/                 ← Dinero (centavos), Textos, Ids, Fechas, Teléfonos, Csv, Pin
 ├── data/
 │   ├── local/                ← Room: base de datos, entidades, DAOs, vistas
-│   ├── remoto/               ← (etapa 6) Firestore
-│   ├── sync/                 ← (etapa 6) motor de sincronización
-│   ├── copias/               ← (etapa 8) copias de seguridad
-│   └── repositorio/          ← implementaciones de repositorios
+│   ├── servicios/            ← sesión y PIN, permisos (Guardia), sellos, auditoría, fotos
+│   ├── copias/               ← copias de seguridad (.zip), copia diaria y planillas CSV
+│   ├── repositorio/          ← implementaciones de repositorios
+│   ├── remoto/               ← (etapa 8) Firestore
+│   └── sync/                 ← (etapa 8) motor de sincronización
 ├── domain/
 │   ├── modelo/               ← modelos que usan las pantallas
 │   ├── repositorio/          ← interfaces
-│   └── casodeuso/            ← reglas del negocio (desde la etapa 1)
+│   └── reglas/               ← reglas del negocio en Kotlin puro, con pruebas automáticas
 ├── di/                       ← módulos de Hilt
 └── ui/
+    ├── RaizApp.kt            ← muestra la pantalla de PIN o la app, según quién la usa
     ├── tema/                 ← colores y estilo SHALOM STORE
     ├── navegacion/
-    └── inicio/ clientes/ inventario/ live/ cajas/ pagos/ gastos/ reportes/ usuarios/ ajustes/
+    ├── componentes/          ← piezas comunes (campos, diálogos, fotos, PIN)
+    └── inicio/ acceso/ clientes/ inventario/ live/ cobranzas/ finanzas/ usuarios/ ajustes/
 ```
 
 ## 4. Módulos de la app
@@ -131,4 +134,4 @@ Estables y probadas entre sí (`gradle/libs.versions.toml`). Se actualizan en un
 
 - No se eliminan ni reemplazan archivos sin revisar primero el proyecto.
 - Cada etapa termina con un **APK compilado por GitHub Actions** y la explicación de avances en español.
-- Desde que haya datos reales (etapa 6), **todo cambio de la base de datos lleva migración**: nunca se pierden datos al actualizar.
+- Desde la primera versión instalada, **todo cambio de la base de datos lleva migración**: nunca se pierden datos al actualizar.

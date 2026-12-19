@@ -65,31 +65,48 @@ fun InicioScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (viewModel.nombreUsuario.isNotEmpty()) {
+                item {
+                    Text(
+                        "Hola, ${viewModel.nombreUsuario}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             item { TarjetaLive(estado, alIrAlLive) }
-            item { TituloSeccion("Hoy") }
-            item {
-                FilaIndicadores(
-                    Indicador("Vendido hoy", Dinero.formatear(estado.hoy.ventas), Icons.Filled.Star, alIrAReportes),
-                    Indicador("Cobrado hoy", Dinero.formatear(estado.hoy.cobrado), Icons.Filled.CheckCircle, alIrAReportes),
-                )
+            if (viewModel.verNumeros) {
+                item { TituloSeccion("Hoy") }
+                item {
+                    FilaIndicadores(
+                        Indicador("Vendido hoy", Dinero.formatear(estado.hoy.ventas), Icons.Filled.Star, alIrAReportes),
+                        Indicador("Cobrado hoy", Dinero.formatear(estado.hoy.cobrado), Icons.Filled.CheckCircle, alIrAReportes),
+                    )
+                }
             }
             item { TituloSeccion("La tienda") }
+            val irACobranzas = alIrACobranzas.takeIf { viewModel.verCobranzas }
+            val clientes = Indicador("Clientes", resumen.clientes.toString(), Icons.Filled.Person)
             item {
                 FilaIndicadores(
-                    Indicador("Cajas abiertas", "${resumen.cajasAbiertas} (${resumen.apartados} prendas)", Icons.Filled.DateRange, alIrACobranzas),
-                    Indicador("A cobrar", Dinero.formatear(resumen.deudaTotalCentavos), Icons.Filled.Warning, alIrACobranzas),
+                    Indicador("Cajas abiertas", "${resumen.cajasAbiertas} (${resumen.apartados} prendas)", Icons.Filled.DateRange, irACobranzas),
+                    if (viewModel.verNumeros) Indicador("A cobrar", Dinero.formatear(resumen.deudaTotalCentavos), Icons.Filled.Warning, irACobranzas) else clientes,
                 )
             }
             item {
                 FilaIndicadores(
-                    Indicador("Clientes", resumen.clientes.toString(), Icons.Filled.Person),
+                    if (viewModel.verNumeros) clientes else Indicador("Prendas apartadas", resumen.apartados.toString(), Icons.Filled.Star, irACobranzas),
                     Indicador("Prendas cargadas", resumen.productos.toString(), Icons.Filled.ShoppingCart, alIrAInventario),
                 )
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = alNuevoCliente, modifier = Modifier.weight(1f)) { Text("Nuevo cliente") }
-                    OutlinedButton(onClick = alIrAReportes, modifier = Modifier.weight(1f)) { Text("Reportes") }
+                    if (viewModel.puedeCrearClientes) {
+                        OutlinedButton(onClick = alNuevoCliente, modifier = Modifier.weight(1f)) { Text("Nuevo cliente") }
+                    }
+                    if (viewModel.verNumeros) {
+                        OutlinedButton(onClick = alIrAReportes, modifier = Modifier.weight(1f)) { Text("Reportes") }
+                    }
                 }
             }
         }

@@ -1,6 +1,7 @@
 package com.shalomstore.app.ui.inicio
 
 import androidx.lifecycle.viewModelScope
+import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.domain.modelo.Periodo
 import com.shalomstore.app.domain.modelo.ResumenPeriodo
 import com.shalomstore.app.domain.modelo.ResumenTienda
@@ -8,6 +9,7 @@ import com.shalomstore.app.domain.modelo.TransmisionResumen
 import com.shalomstore.app.domain.repositorio.FinanzasRepositorio
 import com.shalomstore.app.domain.repositorio.ResumenRepositorio
 import com.shalomstore.app.domain.repositorio.TiendaRepositorio
+import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.domain.repositorio.VentasRepositorio
 import com.shalomstore.app.ui.componentes.ViewModelBase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,7 +33,18 @@ class InicioViewModel @Inject constructor(
     finanzas: FinanzasRepositorio,
     ventas: VentasRepositorio,
     tienda: TiendaRepositorio,
+    sesion: SesionRepositorio,
 ) : ViewModelBase() {
+
+    private val actual = sesion.actual()
+
+    /** Montos de ventas y deudas: solo para quien puede ver reportes. */
+    val verNumeros: Boolean = actual.puede(Permiso.VER_REPORTES)
+    val verCobranzas: Boolean = actual.puede(Permiso.REGISTRAR_PAGOS) || actual.puede(Permiso.VER_REPORTES)
+    val puedeCrearClientes: Boolean = actual.puede(Permiso.GESTIONAR_CLIENTES) || actual.puede(Permiso.VENDER)
+
+    /** Nombre de quien entró con su PIN (vacío si el celular se usa sin perfiles). */
+    val nombreUsuario: String = if (actual.usuarioId != null) actual.nombre else ""
 
     private val rangoHoy = Periodo.HOY.rango(System.currentTimeMillis())
 
