@@ -2,7 +2,15 @@ package com.shalomstore.app.domain.repositorio
 
 import com.shalomstore.app.core.modelo.EstadoCliente
 import com.shalomstore.app.core.modelo.TipoFoto
+import com.shalomstore.app.domain.modelo.Categoria
 import com.shalomstore.app.domain.modelo.ClienteCreado
+import com.shalomstore.app.domain.modelo.CostoProducto
+import com.shalomstore.app.domain.modelo.DatosProducto
+import com.shalomstore.app.domain.modelo.LineaIngreso
+import com.shalomstore.app.domain.modelo.MovimientoVista
+import com.shalomstore.app.domain.modelo.ProductoDetalle
+import com.shalomstore.app.domain.modelo.ProductoResumen
+import com.shalomstore.app.domain.modelo.VarianteConStock
 import com.shalomstore.app.domain.modelo.ClienteDetalle
 import com.shalomstore.app.domain.modelo.ClienteResumen
 import com.shalomstore.app.domain.modelo.ConfigTienda
@@ -37,6 +45,33 @@ interface ClientesRepositorio {
 
     /** Baja lógica. Solo si no tiene prendas en la caja ni saldo pendiente. El número no se reutiliza. */
     suspend fun darDeBaja(id: String)
+}
+
+interface InventarioRepositorio {
+    fun observarCategorias(): Flow<List<Categoria>>
+    suspend fun crearCategoria(nombre: String): Categoria
+
+    /** Busca por código o nombre. [categoriaId] null = todas. */
+    fun observarProductos(texto: String, categoriaId: String?): Flow<List<ProductoResumen>>
+    fun observarProducto(id: String): Flow<ProductoDetalle?>
+    fun observarVariantes(productoId: String): Flow<List<VarianteConStock>>
+    fun observarMovimientos(productoId: String): Flow<List<MovimientoVista>>
+    fun observarCosto(productoId: String): Flow<CostoProducto>
+    suspend fun variantes(productoId: String): List<VarianteConStock>
+
+    /** Para el Modo Live: busca prendas activas por código o nombre. */
+    suspend fun buscarParaVenta(texto: String): List<ProductoResumen>
+    suspend fun sugerirCodigo(): String
+
+    /** Crea o edita la prenda y sus variantes. Devuelve el id. */
+    suspend fun guardarProducto(id: String?, datos: DatosProducto): String
+
+    /** Entrada de mercadería. Si se informa el costo, se usa para calcular ganancias. */
+    suspend fun registrarIngreso(productoId: String, lineas: List<LineaIngreso>, costoUnitario: Long?, proveedor: String)
+
+    /** Suma (positivo) o resta (negativo) stock con un motivo. Queda en la auditoría. */
+    suspend fun ajustarStock(varianteId: String, cantidad: Int, motivo: String)
+    suspend fun cambiarActivo(productoId: String, activo: Boolean)
 }
 
 data class FotoGuardada(val id: String, val ruta: String)

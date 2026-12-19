@@ -1,12 +1,14 @@
 package com.shalomstore.app.di
 
 import com.shalomstore.app.data.repositorio.ClientesRepositorioImpl
+import com.shalomstore.app.data.repositorio.InventarioRepositorioImpl
 import com.shalomstore.app.data.repositorio.ResumenRepositorioImpl
 import com.shalomstore.app.data.repositorio.TiendaRepositorioImpl
 import com.shalomstore.app.data.servicios.FotosRepositorioImpl
 import com.shalomstore.app.data.servicios.SesionLocal
 import com.shalomstore.app.domain.repositorio.ClientesRepositorio
 import com.shalomstore.app.domain.repositorio.FotosRepositorio
+import com.shalomstore.app.domain.repositorio.InventarioRepositorio
 import com.shalomstore.app.domain.repositorio.ResumenRepositorio
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.domain.repositorio.TiendaRepositorio
@@ -31,6 +33,9 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun vincularClientes(impl: ClientesRepositorioImpl): ClientesRepositorio
+
+    @Binds
+    abstract fun vincularInventario(impl: InventarioRepositorioImpl): InventarioRepositorio
 
     @Binds
     abstract fun vincularFotos(impl: FotosRepositorioImpl): FotosRepositorio

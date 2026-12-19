@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -31,6 +32,9 @@ import com.shalomstore.app.ui.clientes.ClienteDetalleScreen
 import com.shalomstore.app.ui.clientes.ClienteFormScreen
 import com.shalomstore.app.ui.clientes.ClientesScreen
 import com.shalomstore.app.ui.inicio.InicioScreen
+import com.shalomstore.app.ui.inventario.InventarioScreen
+import com.shalomstore.app.ui.inventario.ProductoDetalleScreen
+import com.shalomstore.app.ui.inventario.ProductoFormScreen
 
 private data class Pestana(val titulo: String, val icono: ImageVector, val ruta: Any)
 
@@ -42,6 +46,7 @@ fun ShalomNavHost(navController: NavHostController = rememberNavController()) {
     val pestanas = listOf(
         Pestana("Inicio", Icons.Filled.Home, RutaInicio),
         Pestana("Clientes", Icons.Filled.Person, RutaClientes),
+        Pestana("Inventario", Icons.Filled.ShoppingCart, RutaInventario),
         Pestana("Más", Icons.Filled.Menu, RutaMas),
     )
     val entrada by navController.currentBackStackEntryAsState()
@@ -111,6 +116,34 @@ fun ShalomNavHost(navController: NavHostController = rememberNavController()) {
                 ClienteDetalleScreen(
                     alVolver = ::volver,
                     alEditar = { id -> navController.navigate(RutaClienteForm(id)) },
+                )
+            }
+
+            // ---- Inventario ----
+            composable<RutaInventario> {
+                InventarioScreen(
+                    alAbrirProducto = { id -> navController.navigate(RutaProductoDetalle(id)) },
+                    alNuevoProducto = { navController.navigate(RutaProductoForm()) },
+                )
+            }
+            composable<RutaProductoForm> {
+                ProductoFormScreen(
+                    alVolver = ::volver,
+                    alGuardar = { id, esNuevo ->
+                        if (esNuevo) {
+                            navController.navigate(RutaProductoDetalle(id)) {
+                                popUpTo<RutaProductoForm> { inclusive = true }
+                            }
+                        } else {
+                            volver()
+                        }
+                    },
+                )
+            }
+            composable<RutaProductoDetalle> {
+                ProductoDetalleScreen(
+                    alVolver = ::volver,
+                    alEditar = { id -> navController.navigate(RutaProductoForm(id)) },
                 )
             }
 

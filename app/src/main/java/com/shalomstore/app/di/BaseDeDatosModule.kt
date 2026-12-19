@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.shalomstore.app.core.util.Reloj
 import com.shalomstore.app.data.local.ShalomDatabase
 import com.shalomstore.app.data.local.dao.ClienteDao
+import com.shalomstore.app.data.local.dao.InventarioDao
 import com.shalomstore.app.data.local.dao.ResumenDao
 import com.shalomstore.app.data.local.dao.SistemaDao
 import dagger.Module
@@ -33,6 +34,9 @@ object BaseDeDatosModule {
 
     @Provides
     fun proveerClienteDao(baseDeDatos: ShalomDatabase): ClienteDao = baseDeDatos.clienteDao()
+
+    @Provides
+    fun proveerInventarioDao(baseDeDatos: ShalomDatabase): InventarioDao = baseDeDatos.inventarioDao()
 
     @Provides
     fun proveerSistemaDao(baseDeDatos: ShalomDatabase): SistemaDao = baseDeDatos.sistemaDao()

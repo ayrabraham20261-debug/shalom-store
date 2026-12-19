@@ -262,10 +262,12 @@ fun CampoDinero(
     modifier: Modifier = Modifier,
     error: String? = null,
     ayuda: String? = null,
+    habilitado: Boolean = true,
 ) {
     CampoTexto(
         valor = valor,
         alCambiar = { nuevo -> alCambiar(nuevo.filter { it.isDigit() || it == ',' || it == '.' }) },
+        habilitado = habilitado,
         etiqueta = etiqueta,
         modifier = modifier,
         teclado = KeyboardType.Decimal,
@@ -455,6 +457,35 @@ fun FotoRedonda(ruta: String?, nombre: String, modifier: Modifier = Modifier, ta
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 fontWeight = FontWeight.Bold,
                 style = if (tamano > 64.dp) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleSmall,
+            )
+        }
+    }
+}
+
+/** Foto cuadrada con bordes redondeados (prendas); si no hay foto, muestra un texto corto. */
+@Composable
+fun FotoCuadrada(ruta: String?, texto: String, modifier: Modifier = Modifier, tamano: Dp = 56.dp) {
+    val imagen = rememberImagen(ruta, if (tamano > 96.dp) 720 else 256)
+    Box(
+        modifier = modifier
+            .size(tamano)
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (imagen != null) {
+            Image(
+                bitmap = imagen,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Text(
+                text = texto.take(4),
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelLarge,
             )
         }
     }

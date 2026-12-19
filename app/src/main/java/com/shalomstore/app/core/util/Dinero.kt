@@ -16,6 +16,13 @@ object Dinero {
     fun formatear(centavos: Long): String =
         NumberFormat.getCurrencyInstance(argentina).format(BigDecimal.valueOf(centavos, 2))
 
+    /** 150050 → "1500,50" y 150000 → "1500" (para precargar un campo editable). */
+    fun paraEditar(centavos: Long): String {
+        val pesos = centavos / 100
+        val resto = kotlin.math.abs(centavos % 100)
+        return if (resto == 0L) "$pesos" else "$pesos," + resto.toString().padStart(2, '0')
+    }
+
     /**
      * Convierte lo que escribe una persona a centavos. Entiende el formato argentino:
      * "1500", "1.500", "1.500,50", "1500,5", "$ 2.300" y también "12.5".

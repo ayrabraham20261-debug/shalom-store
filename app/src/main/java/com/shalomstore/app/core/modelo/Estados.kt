@@ -8,11 +8,11 @@ enum class EstadoCliente { ACTIVO, BLOQUEADO }
  * Estado de una prenda dentro de la caja de un cliente.
  * Solo avanza: APARTADO → ENTREGADO o CANCELADO; ENTREGADO → DEVUELTO.
  */
-enum class EstadoItem(val nivel: Int) {
-    APARTADO(0),
-    ENTREGADO(1),
-    CANCELADO(1),
-    DEVUELTO(2);
+enum class EstadoItem(val nivel: Int, val etiqueta: String) {
+    APARTADO(0, "Apartada"),
+    ENTREGADO(1, "Entregada"),
+    CANCELADO(1, "Cancelada"),
+    DEVUELTO(2, "Devuelta");
 
     companion object {
         /**
@@ -30,7 +30,7 @@ enum class EstadoItem(val nivel: Int) {
 }
 
 /** PAGO resta deuda; REINTEGRO es plata que se le devuelve al cliente. */
-enum class TipoPago { PAGO, REINTEGRO }
+enum class TipoPago(val etiqueta: String) { PAGO("Pago"), REINTEGRO("Reintegro") }
 
 enum class MetodoPago(val etiqueta: String) {
     EFECTIVO("Efectivo"),
@@ -41,7 +41,14 @@ enum class MetodoPago(val etiqueta: String) {
 }
 
 /** Motivo de cada movimiento de stock. */
-enum class TipoMovimiento { INGRESO, APARTADO, CANCELACION, DEVOLUCION, AJUSTE, COMPENSACION }
+enum class TipoMovimiento(val etiqueta: String) {
+    INGRESO("Ingreso"),
+    APARTADO("Apartado"),
+    CANCELACION("Cancelación"),
+    DEVOLUCION("Devolución"),
+    AJUSTE("Ajuste"),
+    COMPENSACION("Compensación"),
+}
 
 enum class TipoEntrega(val etiqueta: String) {
     RETIRO("Retira"),
@@ -49,7 +56,11 @@ enum class TipoEntrega(val etiqueta: String) {
     PUNTO_DE_ENCUENTRO("Punto de encuentro"),
 }
 
-enum class EstadoEntrega { PREPARANDO, DESPACHADA, ENTREGADA }
+enum class EstadoEntrega(val etiqueta: String) {
+    PREPARANDO("Preparando"),
+    DESPACHADA("Despachada"),
+    ENTREGADA("Entregada"),
+}
 
 enum class EstadoTransmision { EN_VIVO, FINALIZADA }
 
