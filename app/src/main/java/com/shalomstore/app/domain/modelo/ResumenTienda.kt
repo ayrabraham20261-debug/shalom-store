@@ -6,4 +6,5 @@ data class ResumenTienda(
     val productos: Int = 0,
     val apartados: Int = 0,
     val deudaTotalCentavos: Long = 0,
+    val cajasAbiertas: Int = 0,
 )

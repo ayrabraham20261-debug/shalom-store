@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -36,6 +38,8 @@ import com.shalomstore.app.ui.clientes.ClientesScreen
 import com.shalomstore.app.ui.cobranzas.CobranzasScreen
 import com.shalomstore.app.ui.live.LiveScreen
 import com.shalomstore.app.ui.live.TransmisionScreen
+import com.shalomstore.app.ui.finanzas.GastosScreen
+import com.shalomstore.app.ui.finanzas.ReportesScreen
 import com.shalomstore.app.ui.inicio.InicioScreen
 import com.shalomstore.app.ui.inventario.InventarioScreen
 import com.shalomstore.app.ui.inventario.ProductoDetalleScreen
@@ -63,6 +67,14 @@ fun ShalomNavHost(navController: NavHostController = rememberNavController()) {
         navController.popBackStack()
     }
 
+    fun irAPestana(ruta: Any) {
+        navController.navigate(ruta) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
@@ -71,13 +83,7 @@ fun ShalomNavHost(navController: NavHostController = rememberNavController()) {
                     pestanas.forEach { pestana ->
                         NavigationBarItem(
                             selected = rutaActual == nombreDeRuta(pestana.ruta),
-                            onClick = {
-                                navController.navigate(pestana.ruta) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { irAPestana(pestana.ruta) },
                             icon = { Icon(imageVector = pestana.icono, contentDescription = null) },
                             label = { Text(pestana.titulo) },
                         )
@@ -94,7 +100,13 @@ fun ShalomNavHost(navController: NavHostController = rememberNavController()) {
                 .consumeWindowInsets(relleno),
         ) {
             composable<RutaInicio> {
-                InicioScreen()
+                InicioScreen(
+                    alIrAlLive = { irAPestana(RutaLive) },
+                    alNuevoCliente = { navController.navigate(RutaClienteForm()) },
+                    alIrACobranzas = { navController.navigate(RutaCobranzas) },
+                    alIrAReportes = { navController.navigate(RutaReportes) },
+                    alIrAInventario = { irAPestana(RutaInventario) },
+                )
             }
 
             // ---- Clientes ----
@@ -145,6 +157,17 @@ fun ShalomNavHost(navController: NavHostController = rememberNavController()) {
                 )
             }
 
+            composable<RutaGastos> {
+                GastosScreen(alVolver = ::volver)
+            }
+            composable<RutaReportes> {
+                ReportesScreen(
+                    alVolver = ::volver,
+                    alAbrirTransmision = { id -> navController.navigate(RutaTransmision(id)) },
+                    alAbrirProducto = { id -> navController.navigate(RutaProductoDetalle(id)) },
+                )
+            }
+
             // ---- Inventario ----
             composable<RutaInventario> {
                 InventarioScreen(
@@ -179,6 +202,12 @@ fun ShalomNavHost(navController: NavHostController = rememberNavController()) {
                     opciones = listOf(
                         OpcionMenu("Cajas y cobranzas", "Cajas abiertas, vencidas y deudores", Icons.Filled.Warning) {
                             navController.navigate(RutaCobranzas)
+                        },
+                        OpcionMenu("Reportes", "Ventas, ganancias, lives y lo más vendido", Icons.Filled.Star) {
+                            navController.navigate(RutaReportes)
+                        },
+                        OpcionMenu("Gastos", "Envíos, publicidad, bolsas y demás gastos", Icons.Filled.DateRange) {
+                            navController.navigate(RutaGastos)
                         },
                         OpcionMenu("Ajustes", "Datos de la tienda y números de caja", Icons.Filled.Settings) {
                             navController.navigate(RutaAjustes)

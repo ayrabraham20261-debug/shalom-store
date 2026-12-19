@@ -19,4 +19,7 @@ interface ResumenDao {
 
     @Query("SELECT COALESCE(SUM(saldo), 0) FROM vista_saldo_clientes WHERE saldo > 0")
     fun observarDeudaTotal(): Flow<Long>
+
+    @Query("SELECT COUNT(DISTINCT clienteId) FROM items_caja WHERE deleted = 0 AND estado = 'APARTADO'")
+    fun observarCajasAbiertas(): Flow<Int>
 }

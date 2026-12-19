@@ -18,12 +18,14 @@ class ResumenRepositorioImpl @Inject constructor(
         dao.observarCantidadProductos(),
         dao.observarCantidadApartados(),
         dao.observarDeudaTotal(),
-    ) { clientes, productos, apartados, deuda ->
+        dao.observarCajasAbiertas(),
+    ) { clientes, productos, apartados, deuda, cajas ->
         ResumenTienda(
             clientes = clientes,
             productos = productos,
             apartados = apartados,
             deudaTotalCentavos = deuda,
+            cajasAbiertas = cajas,
         )
     }
 }

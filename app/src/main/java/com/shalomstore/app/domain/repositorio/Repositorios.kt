@@ -5,6 +5,12 @@ import com.shalomstore.app.core.modelo.MetodoPago
 import com.shalomstore.app.core.modelo.TipoPago
 import com.shalomstore.app.domain.modelo.CajaAbierta
 import com.shalomstore.app.domain.modelo.DatosEntrega
+import com.shalomstore.app.domain.modelo.DatosGasto
+import com.shalomstore.app.domain.modelo.GastoPorCategoria
+import com.shalomstore.app.domain.modelo.GastoVista
+import com.shalomstore.app.domain.modelo.ProductoVendido
+import com.shalomstore.app.domain.modelo.ResumenPeriodo
+import com.shalomstore.app.domain.modelo.VarianteStockBajo
 import com.shalomstore.app.domain.modelo.Deudor
 import com.shalomstore.app.domain.modelo.EntregaVista
 import com.shalomstore.app.domain.modelo.ItemCajaVista
@@ -116,6 +122,17 @@ interface VentasRepositorio {
     suspend fun crearEntrega(clienteId: String, itemIds: List<String>, datos: DatosEntrega): String
     suspend fun marcarEntregada(entregaId: String)
     suspend fun registrarDevolucion(itemId: String, volverAlStock: Boolean, motivo: String)
+}
+
+interface FinanzasRepositorio {
+    fun observarGastos(desde: Long, hasta: Long): Flow<List<GastoVista>>
+    suspend fun guardarGasto(id: String?, datos: DatosGasto)
+    suspend fun borrarGasto(id: String)
+    fun observarResumen(desde: Long, hasta: Long): Flow<ResumenPeriodo>
+    fun observarTopProductos(desde: Long, hasta: Long): Flow<List<ProductoVendido>>
+    fun observarGastosPorCategoria(desde: Long, hasta: Long): Flow<List<GastoPorCategoria>>
+    fun observarLives(desde: Long, hasta: Long): Flow<List<TransmisionResumen>>
+    fun observarStockBajo(umbral: Int): Flow<List<VarianteStockBajo>>
 }
 
 data class FotoGuardada(val id: String, val ruta: String)
