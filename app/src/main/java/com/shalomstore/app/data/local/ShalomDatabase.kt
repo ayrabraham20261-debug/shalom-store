@@ -4,6 +4,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.shalomstore.app.data.local.dao.ClienteDao
+import com.shalomstore.app.data.local.dao.ExportacionDao
 import com.shalomstore.app.data.local.dao.FinanzasDao
 import com.shalomstore.app.data.local.dao.InventarioDao
 import com.shalomstore.app.data.local.dao.ResumenDao
@@ -67,7 +68,7 @@ import com.shalomstore.app.data.local.vistas.VistaStockVariante
         VistaStockVariante::class,
         VistaSaldoCliente::class,
     ],
-    version = 1,
+    version = ShalomDatabase.VERSION,
     exportSchema = true,
 )
 @TypeConverters(Convertidores::class)
@@ -79,8 +80,12 @@ abstract class ShalomDatabase : RoomDatabase() {
     abstract fun inventarioDao(): InventarioDao
     abstract fun ventasDao(): VentasDao
     abstract fun finanzasDao(): FinanzasDao
+    abstract fun exportacionDao(): ExportacionDao
 
     companion object {
         const val NOMBRE_ARCHIVO = "shalom_store.db"
+
+        /** Subir de a uno y agregar la migración correspondiente cuando cambie el esquema. */
+        const val VERSION = 1
     }
 }

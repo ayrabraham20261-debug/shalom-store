@@ -4,6 +4,9 @@ import com.shalomstore.app.core.modelo.EstadoCliente
 import com.shalomstore.app.core.modelo.MetodoPago
 import com.shalomstore.app.core.modelo.TipoPago
 import com.shalomstore.app.domain.modelo.CajaAbierta
+import com.shalomstore.app.domain.modelo.CopiaInfo
+import com.shalomstore.app.domain.modelo.Planilla
+import com.shalomstore.app.domain.modelo.ResumenCopia
 import com.shalomstore.app.domain.modelo.DatosEntrega
 import com.shalomstore.app.domain.modelo.DatosGasto
 import com.shalomstore.app.domain.modelo.GastoPorCategoria
@@ -133,6 +136,33 @@ interface FinanzasRepositorio {
     fun observarGastosPorCategoria(desde: Long, hasta: Long): Flow<List<GastoPorCategoria>>
     fun observarLives(desde: Long, hasta: Long): Flow<List<TransmisionResumen>>
     fun observarStockBajo(umbral: Int): Flow<List<VarianteStockBajo>>
+}
+
+interface CopiasRepositorio {
+    /** Copias guardadas en el celular, de la más nueva a la más vieja. */
+    fun observarCopias(): Flow<List<CopiaInfo>>
+
+    /** Crea un .zip con toda la base de datos y las fotos. Las automáticas conservan las últimas 7. */
+    suspend fun crearCopia(automatica: Boolean): CopiaInfo
+
+    /** Guarda una copia en el lugar que eligió la persona (Drive, Descargas…). */
+    suspend fun exportarA(copia: CopiaInfo, uriDestino: String)
+
+    /** Uri para compartir la copia con otra app (WhatsApp, mail…). */
+    fun uriParaCompartir(copia: CopiaInfo): String
+
+    /** Revisa un archivo de copia y dice qué contiene, sin tocar nada. */
+    suspend fun leerResumen(uriOrigen: String): ResumenCopia
+
+    /** Reemplaza todos los datos por los de la copia. Después hay que reiniciar la app. */
+    suspend fun restaurar(uriOrigen: String)
+
+    /** Al abrir la app después de restaurar, deja anotada la restauración en el registro de cambios. */
+    suspend fun completarRestauracionPendiente()
+}
+
+interface ExportacionRepositorio {
+    suspend fun exportar(planilla: Planilla, uriDestino: String)
 }
 
 data class FotoGuardada(val id: String, val ruta: String)

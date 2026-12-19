@@ -94,7 +94,6 @@ class AjustesViewModel @Inject constructor(
 fun AjustesScreen(
     alVolver: () -> Unit,
     viewModel: AjustesViewModel = hiltViewModel(),
-    otrasSecciones: @Composable () -> Unit = {},
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -148,7 +147,7 @@ fun AjustesScreen(
             )
             Button(onClick = viewModel::guardar, modifier = Modifier.fillMaxWidth()) { Text("Guardar ajustes") }
 
-            otrasSecciones()
+            SeccionCopias(snackbar = snackbar)
         }
     }
 }

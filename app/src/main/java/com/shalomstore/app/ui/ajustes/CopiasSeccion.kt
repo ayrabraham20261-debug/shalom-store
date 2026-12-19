@@ -1,0 +1,267 @@
+package com.shalomstore.app.ui.ajustes
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.shalomstore.app.core.modelo.Permiso
+import com.shalomstore.app.core.util.Fechas
+import com.shalomstore.app.domain.modelo.CopiaInfo
+import com.shalomstore.app.domain.modelo.Planilla
+import com.shalomstore.app.domain.modelo.ResumenCopia
+import com.shalomstore.app.domain.repositorio.CopiasRepositorio
+import com.shalomstore.app.domain.repositorio.ExportacionRepositorio
+import com.shalomstore.app.domain.repositorio.SesionRepositorio
+import com.shalomstore.app.ui.componentes.EfectoMensajes
+import com.shalomstore.app.ui.componentes.TituloSeccion
+import com.shalomstore.app.ui.componentes.ViewModelBase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+
+@HiltViewModel
+class CopiasViewModel @Inject constructor(
+    private val copias: CopiasRepositorio,
+    private val exportacion: ExportacionRepositorio,
+    sesion: SesionRepositorio,
+) : ViewModelBase() {
+
+    val puedeHacerCopias: Boolean = sesion.actual().puede(Permiso.HACER_COPIAS)
+    val puedeExportar: Boolean = sesion.actual().puede(Permiso.VER_REPORTES)
+
+    val lista: StateFlow<List<CopiaInfo>> = copias.observarCopias()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _trabajando = MutableStateFlow(false)
+    val trabajando: StateFlow<Boolean> = _trabajando.asStateFlow()
+
+    /** Copia elegida para restaurar, con lo que contiene. */
+    private val _aRestaurar = MutableStateFlow<Pair<String, ResumenCopia>?>(null)
+    val aRestaurar: StateFlow<Pair<String, ResumenCopia>?> = _aRestaurar.asStateFlow()
+
+    private val canalReinicio = Channel<Unit>(Channel.BUFFERED)
+    val reiniciar: Flow<Unit> = canalReinicio.receiveAsFlow()
+
+    private fun trabajo(bloque: suspend () -> Unit) {
+        _trabajando.value = true
+        ejecutar {
+            try {
+                bloque()
+            } finally {
+                _trabajando.value = false
+            }
+        }
+    }
+
+    fun crearAhora() = trabajo {
+        val copia = copias.crearCopia(automatica = false)
+        avisar("Copia creada: ${copia.nombre}")
+    }
+
+    fun guardarEn(copia: CopiaInfo, uri: String) = trabajo {
+        copias.exportarA(copia, uri)
+        avisar("Copia guardada")
+    }
+
+    fun uriParaCompartir(copia: CopiaInfo): String = copias.uriParaCompartir(copia)
+
+    fun revisar(uri: String) = trabajo {
+        _aRestaurar.value = uri to copias.leerResumen(uri)
+    }
+
+    fun descartarRestauracion() {
+        _aRestaurar.value = null
+    }
+
+    fun confirmarRestauracion() {
+        val (uri, _) = _aRestaurar.value ?: return
+        _aRestaurar.value = null
+        trabajo {
+            copias.restaurar(uri)
+            canalReinicio.send(Unit)
+        }
+    }
+
+    fun exportar(planilla: Planilla, uri: String) = trabajo {
+        exportacion.exportar(planilla, uri)
+        avisar("Planilla exportada: ${planilla.titulo}")
+    }
+}
+
+/** Reinicia la app (se usa después de restaurar una copia). */
+fun reiniciarApp(contexto: Context) {
+    val intent = contexto.packageManager.getLaunchIntentForPackage(contexto.packageName)
+        ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    if (intent != null) contexto.startActivity(intent)
+    Runtime.getRuntime().exit(0)
+}
+
+private fun compartirArchivo(contexto: Context, uri: String, tipo: String) {
+    val intent = Intent(Intent.ACTION_SEND)
+        .setType(tipo)
+        .putExtra(Intent.EXTRA_STREAM, Uri.parse(uri))
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    contexto.startActivity(Intent.createChooser(intent, "Compartir copia"))
+}
+
+private fun tamano(bytes: Long): String = when {
+    bytes >= 1_048_576 -> "%.1f MB".format(bytes / 1_048_576.0)
+    else -> "${(bytes / 1024).coerceAtLeast(1)} KB"
+}
+
+/** Sección de Ajustes: copias de seguridad, restauración y planillas. */
+@Composable
+fun SeccionCopias(snackbar: SnackbarHostState, viewModel: CopiasViewModel = hiltViewModel()) {
+    val lista by viewModel.lista.collectAsStateWithLifecycle()
+    val trabajando by viewModel.trabajando.collectAsStateWithLifecycle()
+    val aRestaurar by viewModel.aRestaurar.collectAsStateWithLifecycle()
+    val contexto = LocalContext.current
+    var copiaParaGuardar by remember { mutableStateOf<CopiaInfo?>(null) }
+    var planillaPendiente by remember { mutableStateOf<Planilla?>(null) }
+    var reiniciando by remember { mutableStateOf(false) }
+    EfectoMensajes(viewModel.mensajes, snackbar)
+    LaunchedEffect(viewModel) { viewModel.reiniciar.collect { reiniciando = true } }
+
+    val guardar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val copia = copiaParaGuardar
+        if (uri != null && copia != null) viewModel.guardarEn(copia, uri.toString())
+        copiaParaGuardar = null
+    }
+    val abrir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.revisar(uri.toString())
+    }
+    val exportar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        val planilla = planillaPendiente
+        if (uri != null && planilla != null) viewModel.exportar(planilla, uri.toString())
+        planillaPendiente = null
+    }
+
+    if (viewModel.puedeHacerCopias) {
+        TituloSeccion("Copias de seguridad")
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "La app hace una copia automática por día (guarda las últimas 7). Para tenerla fuera del celular, " +
+                        "tocá “Guardar en…” y elegí Google Drive, o compartila por WhatsApp o mail.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (trabajando) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = viewModel::crearAhora, enabled = !trabajando, modifier = Modifier.weight(1f)) { Text("Hacer copia ahora") }
+                    OutlinedButton(
+                        onClick = { abrir.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                        enabled = !trabajando,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Restaurar…") }
+                }
+                lista.take(10).forEachIndexed { indice, copia ->
+                    if (indice > 0) HorizontalDivider()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(Fechas.fechaHora(copia.fecha), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "${copia.tipo.etiqueta} · ${tamano(copia.bytes)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(onClick = {
+                            copiaParaGuardar = copia
+                            guardar.launch(copia.nombre)
+                        }) { Text("Guardar en…") }
+                        TextButton(onClick = { compartirArchivo(contexto, viewModel.uriParaCompartir(copia), "application/zip") }) {
+                            Text("Compartir")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (viewModel.puedeExportar) {
+        TituloSeccion("Planillas para Excel / Google Sheets")
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                Planilla.entries.forEachIndexed { indice, planilla ->
+                    if (indice > 0) HorizontalDivider()
+                    Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(planilla.titulo, modifier = Modifier.weight(1f))
+                        TextButton(
+                            onClick = {
+                                planillaPendiente = planilla
+                                exportar.launch("${planilla.archivo}_${Fechas.paraArchivo(System.currentTimeMillis())}.csv")
+                            },
+                            enabled = !trabajando,
+                        ) { Text("Exportar") }
+                    }
+                }
+            }
+        }
+    }
+
+    aRestaurar?.let { (_, resumen) ->
+        AlertDialog(
+            onDismissRequest = viewModel::descartarRestauracion,
+            title = { Text("¿Restaurar esta copia?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Copia del ${Fechas.fechaHora(resumen.fecha)} (app ${resumen.versionApp})", fontWeight = FontWeight.Bold)
+                    Text("${resumen.clientes} clientes · ${resumen.productos} prendas cargadas")
+                    Text("${resumen.prendas} prendas vendidas/apartadas · ${resumen.pagos} pagos · ${resumen.fotos} fotos")
+                    Text(
+                        "Todos los datos actuales se reemplazan por los de la copia. Antes se guarda una copia de lo que hay ahora, por las dudas. La app se reinicia al terminar.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = viewModel::confirmarRestauracion) { Text("Restaurar") } },
+            dismissButton = { TextButton(onClick = viewModel::descartarRestauracion) { Text("Cancelar") } },
+        )
+    }
+    if (reiniciando) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Copia restaurada") },
+            text = { Text("La app se va a reiniciar para cargar los datos restaurados.") },
+            confirmButton = { TextButton(onClick = { reiniciarApp(contexto) }) { Text("Reiniciar") } },
+        )
+    }
+}

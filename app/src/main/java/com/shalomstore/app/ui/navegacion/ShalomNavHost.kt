@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
@@ -208,6 +209,9 @@ fun ShalomNavHost(navController: NavHostController = rememberNavController()) {
                         },
                         OpcionMenu("Gastos", "Envíos, publicidad, bolsas y demás gastos", Icons.Filled.DateRange) {
                             navController.navigate(RutaGastos)
+                        },
+                        OpcionMenu("Copias de seguridad y planillas", "Copias, restaurar y exportar a Excel", Icons.Filled.Refresh) {
+                            navController.navigate(RutaAjustes)
                         },
                         OpcionMenu("Ajustes", "Datos de la tienda y números de caja", Icons.Filled.Settings) {
                             navController.navigate(RutaAjustes)
