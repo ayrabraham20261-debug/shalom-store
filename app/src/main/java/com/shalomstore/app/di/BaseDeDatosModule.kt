@@ -2,8 +2,11 @@ package com.shalomstore.app.di
 
 import android.content.Context
 import androidx.room.Room
+import com.shalomstore.app.core.util.Reloj
 import com.shalomstore.app.data.local.ShalomDatabase
+import com.shalomstore.app.data.local.dao.ClienteDao
 import com.shalomstore.app.data.local.dao.ResumenDao
+import com.shalomstore.app.data.local.dao.SistemaDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,5 +26,14 @@ object BaseDeDatosModule {
             .build()
 
     @Provides
+    fun proveerReloj(): Reloj = Reloj { System.currentTimeMillis() }
+
+    @Provides
     fun proveerResumenDao(baseDeDatos: ShalomDatabase): ResumenDao = baseDeDatos.resumenDao()
+
+    @Provides
+    fun proveerClienteDao(baseDeDatos: ShalomDatabase): ClienteDao = baseDeDatos.clienteDao()
+
+    @Provides
+    fun proveerSistemaDao(baseDeDatos: ShalomDatabase): SistemaDao = baseDeDatos.sistemaDao()
 }

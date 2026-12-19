@@ -1,7 +1,15 @@
 package com.shalomstore.app.di
 
+import com.shalomstore.app.data.repositorio.ClientesRepositorioImpl
 import com.shalomstore.app.data.repositorio.ResumenRepositorioImpl
+import com.shalomstore.app.data.repositorio.TiendaRepositorioImpl
+import com.shalomstore.app.data.servicios.FotosRepositorioImpl
+import com.shalomstore.app.data.servicios.SesionLocal
+import com.shalomstore.app.domain.repositorio.ClientesRepositorio
+import com.shalomstore.app.domain.repositorio.FotosRepositorio
 import com.shalomstore.app.domain.repositorio.ResumenRepositorio
+import com.shalomstore.app.domain.repositorio.SesionRepositorio
+import com.shalomstore.app.domain.repositorio.TiendaRepositorio
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -13,5 +21,17 @@ import dagger.hilt.components.SingletonComponent
 abstract class RepositoriosModule {
 
     @Binds
-    abstract fun vincularResumenRepositorio(impl: ResumenRepositorioImpl): ResumenRepositorio
+    abstract fun vincularResumen(impl: ResumenRepositorioImpl): ResumenRepositorio
+
+    @Binds
+    abstract fun vincularSesion(impl: SesionLocal): SesionRepositorio
+
+    @Binds
+    abstract fun vincularTienda(impl: TiendaRepositorioImpl): TiendaRepositorio
+
+    @Binds
+    abstract fun vincularClientes(impl: ClientesRepositorioImpl): ClientesRepositorio
+
+    @Binds
+    abstract fun vincularFotos(impl: FotosRepositorioImpl): FotosRepositorio
 }

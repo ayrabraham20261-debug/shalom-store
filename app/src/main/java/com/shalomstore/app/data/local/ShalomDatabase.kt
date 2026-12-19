@@ -3,7 +3,9 @@ package com.shalomstore.app.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.shalomstore.app.data.local.dao.ClienteDao
 import com.shalomstore.app.data.local.dao.ResumenDao
+import com.shalomstore.app.data.local.dao.SistemaDao
 import com.shalomstore.app.data.local.entidades.AuditoriaEntity
 import com.shalomstore.app.data.local.entidades.BloqueNumeracionEntity
 import com.shalomstore.app.data.local.entidades.CategoriaEntity
@@ -69,6 +71,8 @@ import com.shalomstore.app.data.local.vistas.VistaStockVariante
 abstract class ShalomDatabase : RoomDatabase() {
 
     abstract fun resumenDao(): ResumenDao
+    abstract fun clienteDao(): ClienteDao
+    abstract fun sistemaDao(): SistemaDao
 
     companion object {
         const val NOMBRE_ARCHIVO = "shalom_store.db"
