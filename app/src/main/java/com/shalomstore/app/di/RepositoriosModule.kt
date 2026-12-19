@@ -4,6 +4,7 @@ import com.shalomstore.app.data.repositorio.ClientesRepositorioImpl
 import com.shalomstore.app.data.repositorio.InventarioRepositorioImpl
 import com.shalomstore.app.data.repositorio.ResumenRepositorioImpl
 import com.shalomstore.app.data.repositorio.TiendaRepositorioImpl
+import com.shalomstore.app.data.repositorio.VentasRepositorioImpl
 import com.shalomstore.app.data.servicios.FotosRepositorioImpl
 import com.shalomstore.app.data.servicios.SesionLocal
 import com.shalomstore.app.domain.repositorio.ClientesRepositorio
@@ -12,6 +13,7 @@ import com.shalomstore.app.domain.repositorio.InventarioRepositorio
 import com.shalomstore.app.domain.repositorio.ResumenRepositorio
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.domain.repositorio.TiendaRepositorio
+import com.shalomstore.app.domain.repositorio.VentasRepositorio
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -36,6 +38,9 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun vincularInventario(impl: InventarioRepositorioImpl): InventarioRepositorio
+
+    @Binds
+    abstract fun vincularVentas(impl: VentasRepositorioImpl): VentasRepositorio
 
     @Binds
     abstract fun vincularFotos(impl: FotosRepositorioImpl): FotosRepositorio

@@ -8,6 +8,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
@@ -31,6 +33,9 @@ import com.shalomstore.app.ui.ajustes.OpcionMenu
 import com.shalomstore.app.ui.clientes.ClienteDetalleScreen
 import com.shalomstore.app.ui.clientes.ClienteFormScreen
 import com.shalomstore.app.ui.clientes.ClientesScreen
+import com.shalomstore.app.ui.cobranzas.CobranzasScreen
+import com.shalomstore.app.ui.live.LiveScreen
+import com.shalomstore.app.ui.live.TransmisionScreen
 import com.shalomstore.app.ui.inicio.InicioScreen
 import com.shalomstore.app.ui.inventario.InventarioScreen
 import com.shalomstore.app.ui.inventario.ProductoDetalleScreen
@@ -45,6 +50,7 @@ private fun nombreDeRuta(ruta: Any): String? = ruta::class.qualifiedName
 fun ShalomNavHost(navController: NavHostController = rememberNavController()) {
     val pestanas = listOf(
         Pestana("Inicio", Icons.Filled.Home, RutaInicio),
+        Pestana("Live", Icons.Filled.PlayArrow, RutaLive),
         Pestana("Clientes", Icons.Filled.Person, RutaClientes),
         Pestana("Inventario", Icons.Filled.ShoppingCart, RutaInventario),
         Pestana("Más", Icons.Filled.Menu, RutaMas),
@@ -119,6 +125,26 @@ fun ShalomNavHost(navController: NavHostController = rememberNavController()) {
                 )
             }
 
+            // ---- Live ----
+            composable<RutaLive> {
+                LiveScreen(
+                    alAbrirTransmision = { id -> navController.navigate(RutaTransmision(id)) },
+                    alAbrirCliente = { id -> navController.navigate(RutaClienteDetalle(id)) },
+                )
+            }
+            composable<RutaTransmision> {
+                TransmisionScreen(
+                    alVolver = ::volver,
+                    alAbrirCliente = { id -> navController.navigate(RutaClienteDetalle(id)) },
+                )
+            }
+            composable<RutaCobranzas> {
+                CobranzasScreen(
+                    alVolver = ::volver,
+                    alAbrirCliente = { id -> navController.navigate(RutaClienteDetalle(id)) },
+                )
+            }
+
             // ---- Inventario ----
             composable<RutaInventario> {
                 InventarioScreen(
@@ -151,6 +177,9 @@ fun ShalomNavHost(navController: NavHostController = rememberNavController()) {
             composable<RutaMas> {
                 MasScreen(
                     opciones = listOf(
+                        OpcionMenu("Cajas y cobranzas", "Cajas abiertas, vencidas y deudores", Icons.Filled.Warning) {
+                            navController.navigate(RutaCobranzas)
+                        },
                         OpcionMenu("Ajustes", "Datos de la tienda y números de caja", Icons.Filled.Settings) {
                             navController.navigate(RutaAjustes)
                         },

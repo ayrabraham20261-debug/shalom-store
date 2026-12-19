@@ -8,6 +8,7 @@ import com.shalomstore.app.data.local.dao.ClienteDao
 import com.shalomstore.app.data.local.dao.InventarioDao
 import com.shalomstore.app.data.local.dao.ResumenDao
 import com.shalomstore.app.data.local.dao.SistemaDao
+import com.shalomstore.app.data.local.dao.VentasDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -37,6 +38,9 @@ object BaseDeDatosModule {
 
     @Provides
     fun proveerInventarioDao(baseDeDatos: ShalomDatabase): InventarioDao = baseDeDatos.inventarioDao()
+
+    @Provides
+    fun proveerVentasDao(baseDeDatos: ShalomDatabase): VentasDao = baseDeDatos.ventasDao()
 
     @Provides
     fun proveerSistemaDao(baseDeDatos: ShalomDatabase): SistemaDao = baseDeDatos.sistemaDao()

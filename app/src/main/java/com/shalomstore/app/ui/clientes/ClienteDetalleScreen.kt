@@ -99,7 +99,6 @@ fun ClienteDetalleScreen(
     alVolver: () -> Unit,
     alEditar: (String) -> Unit,
     viewModel: ClienteDetalleViewModel = hiltViewModel(),
-    secciones: @Composable (ClienteDetalle) -> Unit = {},
 ) {
     val cliente by viewModel.cliente.collectAsStateWithLifecycle()
     val saldo by viewModel.saldo.collectAsStateWithLifecycle()
@@ -152,7 +151,7 @@ fun ClienteDetalleScreen(
         ) {
             item { EncabezadoCliente(datos) }
             item { TarjetaSaldo(saldo) }
-            item { secciones(datos) }
+            item { CuentaCliente(cliente = datos, saldo = saldo) }
             item { TarjetaDatosCliente(datos) }
         }
     }

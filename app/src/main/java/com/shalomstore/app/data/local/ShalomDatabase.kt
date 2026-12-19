@@ -7,6 +7,7 @@ import com.shalomstore.app.data.local.dao.ClienteDao
 import com.shalomstore.app.data.local.dao.InventarioDao
 import com.shalomstore.app.data.local.dao.ResumenDao
 import com.shalomstore.app.data.local.dao.SistemaDao
+import com.shalomstore.app.data.local.dao.VentasDao
 import com.shalomstore.app.data.local.entidades.AuditoriaEntity
 import com.shalomstore.app.data.local.entidades.BloqueNumeracionEntity
 import com.shalomstore.app.data.local.entidades.CategoriaEntity
@@ -75,6 +76,7 @@ abstract class ShalomDatabase : RoomDatabase() {
     abstract fun clienteDao(): ClienteDao
     abstract fun sistemaDao(): SistemaDao
     abstract fun inventarioDao(): InventarioDao
+    abstract fun ventasDao(): VentasDao
 
     companion object {
         const val NOMBRE_ARCHIVO = "shalom_store.db"

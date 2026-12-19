@@ -1,6 +1,16 @@
 package com.shalomstore.app.domain.repositorio
 
 import com.shalomstore.app.core.modelo.EstadoCliente
+import com.shalomstore.app.core.modelo.MetodoPago
+import com.shalomstore.app.core.modelo.TipoPago
+import com.shalomstore.app.domain.modelo.CajaAbierta
+import com.shalomstore.app.domain.modelo.DatosEntrega
+import com.shalomstore.app.domain.modelo.Deudor
+import com.shalomstore.app.domain.modelo.EntregaVista
+import com.shalomstore.app.domain.modelo.ItemCajaVista
+import com.shalomstore.app.domain.modelo.PagoVista
+import com.shalomstore.app.domain.modelo.SolicitudApartado
+import com.shalomstore.app.domain.modelo.TransmisionResumen
 import com.shalomstore.app.core.modelo.TipoFoto
 import com.shalomstore.app.domain.modelo.Categoria
 import com.shalomstore.app.domain.modelo.ClienteCreado
@@ -72,6 +82,40 @@ interface InventarioRepositorio {
     /** Suma (positivo) o resta (negativo) stock con un motivo. Queda en la auditoría. */
     suspend fun ajustarStock(varianteId: String, cantidad: Int, motivo: String)
     suspend fun cambiarActivo(productoId: String, activo: Boolean)
+}
+
+interface VentasRepositorio {
+    // ---- Lives ----
+    fun observarLiveActivo(): Flow<TransmisionResumen?>
+    fun observarTransmisiones(): Flow<List<TransmisionResumen>>
+    fun observarTransmision(id: String): Flow<TransmisionResumen?>
+    suspend fun iniciarLive(titulo: String): String
+    suspend fun finalizarLive(id: String)
+
+    // ---- Cajas (prendas apartadas) ----
+    fun observarItemsDeTransmision(transmisionId: String): Flow<List<ItemCajaVista>>
+    fun observarItemsDeCliente(clienteId: String): Flow<List<ItemCajaVista>>
+    fun observarCajasAbiertas(): Flow<List<CajaAbierta>>
+
+    /** Aparta la prenda en la caja del cliente y descuenta el stock. Lanza ErrorSinStock si no alcanza. */
+    suspend fun apartar(solicitud: SolicitudApartado): String
+
+    /** Cancela una prenda apartada y la devuelve al stock. */
+    suspend fun cancelarApartado(itemId: String, motivo: String)
+
+    // ---- Pagos y deudas ----
+    fun observarPagos(clienteId: String): Flow<List<PagoVista>>
+    suspend fun registrarPago(clienteId: String, tipo: TipoPago, monto: Long, metodo: MetodoPago, referencia: String, nota: String): String
+
+    /** Los pagos no se borran: se anulan con motivo y queda registrado. */
+    suspend fun anularPago(pagoId: String, motivo: String)
+    fun observarDeudores(): Flow<List<Deudor>>
+
+    // ---- Entregas ----
+    fun observarEntregas(clienteId: String): Flow<List<EntregaVista>>
+    suspend fun crearEntrega(clienteId: String, itemIds: List<String>, datos: DatosEntrega): String
+    suspend fun marcarEntregada(entregaId: String)
+    suspend fun registrarDevolucion(itemId: String, volverAlStock: Boolean, motivo: String)
 }
 
 data class FotoGuardada(val id: String, val ruta: String)
