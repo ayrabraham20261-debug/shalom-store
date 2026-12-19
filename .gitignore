@@ -1,0 +1,18 @@
+# Gradle y Android Studio
+.gradle/
+.kotlin/
+build/
+/local.properties
+/.idea/
+*.iml
+.DS_Store
+/captures
+.externalNativeBuild/
+.cxx/
+
+# Claves de la versión final: NUNCA al repositorio
+/keystore/release*
+*.jks
+
+# Copias de seguridad exportadas desde la app
+*.shalombackup

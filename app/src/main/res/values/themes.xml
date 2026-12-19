@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema de la ventana mientras arranca. El diseño real está en ui/tema (Compose). -->
+    <style name="Theme.ShalomStore" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

@@ -1,0 +1,76 @@
+package com.shalomstore.app.data.local
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import com.shalomstore.app.data.local.dao.ResumenDao
+import com.shalomstore.app.data.local.entidades.AuditoriaEntity
+import com.shalomstore.app.data.local.entidades.BloqueNumeracionEntity
+import com.shalomstore.app.data.local.entidades.CategoriaEntity
+import com.shalomstore.app.data.local.entidades.ClienteEntity
+import com.shalomstore.app.data.local.entidades.CostoProductoEntity
+import com.shalomstore.app.data.local.entidades.EntregaEntity
+import com.shalomstore.app.data.local.entidades.FotoEntity
+import com.shalomstore.app.data.local.entidades.GastoEntity
+import com.shalomstore.app.data.local.entidades.IngresoStockEntity
+import com.shalomstore.app.data.local.entidades.ItemCajaEntity
+import com.shalomstore.app.data.local.entidades.MovimientoStockEntity
+import com.shalomstore.app.data.local.entidades.PagoEntity
+import com.shalomstore.app.data.local.entidades.ProductoEntity
+import com.shalomstore.app.data.local.entidades.SyncCursorEntity
+import com.shalomstore.app.data.local.entidades.TiendaEntity
+import com.shalomstore.app.data.local.entidades.TransmisionEntity
+import com.shalomstore.app.data.local.entidades.UsuarioEntity
+import com.shalomstore.app.data.local.entidades.VarianteEntity
+import com.shalomstore.app.data.local.vistas.VistaSaldoCliente
+import com.shalomstore.app.data.local.vistas.VistaStockVariante
+
+/**
+ * Base de datos del celular: la fuente de verdad de la app.
+ * Diseño completo en docs/02-BASE-DE-DATOS.md.
+ *
+ * IMPORTANTE: desde la etapa 6 (datos reales), cada cambio de tablas = versión nueva + migración.
+ */
+@Database(
+    entities = [
+        // Tienda y personas
+        TiendaEntity::class,
+        UsuarioEntity::class,
+        AuditoriaEntity::class,
+        // Clientes
+        ClienteEntity::class,
+        // Inventario
+        CategoriaEntity::class,
+        ProductoEntity::class,
+        VarianteEntity::class,
+        MovimientoStockEntity::class,
+        IngresoStockEntity::class,
+        CostoProductoEntity::class,
+        // Ventas
+        TransmisionEntity::class,
+        ItemCajaEntity::class,
+        PagoEntity::class,
+        EntregaEntity::class,
+        // Finanzas
+        GastoEntity::class,
+        // Sistema
+        FotoEntity::class,
+        BloqueNumeracionEntity::class,
+        SyncCursorEntity::class,
+    ],
+    views = [
+        VistaStockVariante::class,
+        VistaSaldoCliente::class,
+    ],
+    version = 1,
+    exportSchema = true,
+)
+@TypeConverters(Convertidores::class)
+abstract class ShalomDatabase : RoomDatabase() {
+
+    abstract fun resumenDao(): ResumenDao
+
+    companion object {
+        const val NOMBRE_ARCHIVO = "shalom_store.db"
+    }
+}

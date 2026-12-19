@@ -1,0 +1,224 @@
+rules_version = '2';
+
+// =============================================================================
+// SHALOM STORE - Reglas de seguridad de Cloud Firestore
+// BORRADOR (etapa 0). Se completan y publican en las etapas 5 y 6.
+//
+// Idea central:
+//  - Nadie entra si no es miembro ACTIVO de la tienda.
+//  - Cada accion exige su permiso (mismos nombres que core/modelo/Permisos.kt).
+//  - Nada se borra: borrado logico. Los pagos solo se anulan.
+//  - Los costos solo los leen quienes tienen VER_COSTOS_Y_GANANCIAS.
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Ayudantes ----------------------------------------------------------
+
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    function rutaMiembro(tiendaId) {
+      return /databases/$(database)/documents/tiendas/$(tiendaId)/miembros/$(request.auth.uid);
+    }
+
+    function esMiembroActivo(tiendaId) {
+      return autenticado()
+        && exists(rutaMiembro(tiendaId))
+        && get(rutaMiembro(tiendaId)).data.activo == true;
+    }
+
+    function puede(tiendaId, permiso) {
+      let m = get(rutaMiembro(tiendaId)).data;
+      return esMiembroActivo(tiendaId)
+        && (m.rol == 'DUENO' || permiso in m.permisos);
+    }
+
+    // Toda escritura sincronizada viene sellada con la hora del servidor y el usuario real.
+    function selloValido() {
+      return request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+    }
+
+    // ---- Tienda -------------------------------------------------------------
+
+    match /tiendas/{tiendaId} {
+      allow read: if esMiembroActivo(tiendaId);
+      allow create: if autenticado()
+        && request.resource.data.duenoUid == request.auth.uid;
+      allow update: if puede(tiendaId, 'CONFIGURAR_TIENDA')
+        && request.resource.data.duenoUid == resource.data.duenoUid;
+      allow delete: if false;
+
+      // Miembros: rol y permisos de cada persona.
+      match /miembros/{uid} {
+        allow read: if esMiembroActivo(tiendaId);
+        // El duenio se registra a si mismo en el mismo lote en que crea la tienda.
+        allow create: if autenticado()
+          && uid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/tiendas/$(tiendaId)).data.duenoUid == request.auth.uid
+          && request.resource.data.rol == 'DUENO';
+        // (Etapa 5) Alta de empleados con codigo de invitacion.
+        // Nadie puede modificar al duenio ni convertirse en duenio.
+        allow update: if puede(tiendaId, 'GESTIONAR_USUARIOS')
+          && resource.data.rol != 'DUENO'
+          && request.resource.data.rol != 'DUENO';
+        allow delete: if false;
+      }
+
+      // ---- Clientes y numeros de caja ---------------------------------------
+
+      match /clientes/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create, update: if puede(tiendaId, 'GESTIONAR_CLIENTES') && selloValido();
+        allow delete: if false;
+      }
+
+      // Indice de numeros de caja: se crea UNA vez y es permanente.
+      // Si dos celulares intentan el mismo numero, el segundo es rechazado.
+      match /cajas/{numero} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create: if puede(tiendaId, 'GESTIONAR_CLIENTES')
+          && request.resource.data.clienteId is string;
+        allow update, delete: if false;
+      }
+
+      // Contador del proximo numero libre (se usa con transacciones). Solo avanza.
+      match /contadores/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create: if puede(tiendaId, 'CONFIGURAR_TIENDA');
+        allow update: if puede(tiendaId, 'GESTIONAR_CLIENTES')
+          && request.resource.data.siguienteLibre > resource.data.siguienteLibre;
+        allow delete: if false;
+      }
+
+      // Bloques de numeros reservados por cada celular.
+      match /bloques/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create: if puede(tiendaId, 'GESTIONAR_CLIENTES')
+          && request.resource.data.usuarioId == request.auth.uid;
+        allow update, delete: if false;
+      }
+
+      // ---- Inventario ---------------------------------------------------------
+
+      match /categorias/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create, update: if puede(tiendaId, 'GESTIONAR_INVENTARIO') && selloValido();
+        allow delete: if false;
+      }
+
+      // (Etapa 6) Cambiar precioVenta exigira ademas EDITAR_PRECIOS.
+      match /productos/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create, update: if puede(tiendaId, 'GESTIONAR_INVENTARIO') && selloValido();
+        allow delete: if false;
+      }
+
+      match /variantes/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create, update: if puede(tiendaId, 'GESTIONAR_INVENTARIO') && selloValido();
+        allow delete: if false;
+      }
+
+      // Libro de movimientos: solo se agregan filas.
+      match /movimientos_stock/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create: if (puede(tiendaId, 'VENDER') || puede(tiendaId, 'GESTIONAR_INVENTARIO'))
+          && selloValido();
+        allow update, delete: if false;
+      }
+
+      // Costos: PRIVADOS.
+      match /ingresos_stock/{id} {
+        allow read: if puede(tiendaId, 'VER_COSTOS_Y_GANANCIAS');
+        allow create, update: if puede(tiendaId, 'VER_COSTOS_Y_GANANCIAS')
+          && puede(tiendaId, 'GESTIONAR_INVENTARIO')
+          && selloValido();
+        allow delete: if false;
+      }
+
+      match /costos_productos/{id} {
+        allow read: if puede(tiendaId, 'VER_COSTOS_Y_GANANCIAS');
+        allow create, update: if puede(tiendaId, 'VER_COSTOS_Y_GANANCIAS')
+          && puede(tiendaId, 'GESTIONAR_INVENTARIO')
+          && selloValido();
+        allow delete: if false;
+      }
+
+      // ---- Ventas -------------------------------------------------------------
+
+      match /transmisiones/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create, update: if puede(tiendaId, 'VENDER') && selloValido();
+        allow delete: if false;
+      }
+
+      match /items_caja/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create: if puede(tiendaId, 'VENDER') && selloValido();
+        // (Etapa 6) Se afina por tipo de cambio: cancelar exige CANCELAR_APARTADOS.
+        allow update: if (puede(tiendaId, 'VENDER')
+            || puede(tiendaId, 'CANCELAR_APARTADOS')
+            || puede(tiendaId, 'GESTIONAR_ENTREGAS'))
+          && selloValido();
+        allow delete: if false;
+      }
+
+      match /pagos/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create: if puede(tiendaId, 'REGISTRAR_PAGOS')
+          && selloValido()
+          && request.resource.data.anulado == false;
+        // Un pago solo se puede ANULAR: no se cambia el monto, el cliente ni la fecha.
+        allow update: if puede(tiendaId, 'ANULAR_PAGOS')
+          && selloValido()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['anulado', 'motivoAnulacion', 'updatedAt', 'updatedBy', 'deviceId', 'version']);
+        allow delete: if false;
+      }
+
+      match /entregas/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create, update: if puede(tiendaId, 'GESTIONAR_ENTREGAS') && selloValido();
+        allow delete: if false;
+      }
+
+      // ---- Finanzas -----------------------------------------------------------
+
+      match /gastos/{id} {
+        allow read: if puede(tiendaId, 'GESTIONAR_GASTOS')
+          || puede(tiendaId, 'VER_COSTOS_Y_GANANCIAS');
+        allow create, update: if puede(tiendaId, 'GESTIONAR_GASTOS') && selloValido();
+        allow delete: if false;
+      }
+
+      // ---- Sistema ------------------------------------------------------------
+
+      // Fotos comprimidas: no se modifican (si cambia la foto, se crea otra).
+      match /fotos/{id} {
+        allow read: if esMiembroActivo(tiendaId);
+        allow create: if esMiembroActivo(tiendaId);
+        allow update, delete: if false;
+      }
+
+      // Auditoria: cada uno firma lo suyo; nadie la edita ni la borra.
+      match /auditoria/{id} {
+        allow read: if puede(tiendaId, 'VER_AUDITORIA');
+        allow create: if esMiembroActivo(tiendaId)
+          && request.resource.data.usuarioId == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    // (Etapa 5) Codigos de invitacion para sumar empleados.
+    match /invitaciones/{codigo} {
+      allow read: if autenticado();
+      allow create: if autenticado()
+        && puede(request.resource.data.tiendaId, 'GESTIONAR_USUARIOS');
+      allow update, delete: if false;
+    }
+  }
+}
