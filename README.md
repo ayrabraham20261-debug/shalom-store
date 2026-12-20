@@ -25,7 +25,7 @@ falta conectarlo con Firebase (hace falta crear el proyecto). Detalle en el [pla
 ## Bajar el APK al celular
 
 1. En este repositorio entrá a **Releases → ultima-version** y tocá `ShalomStore.apk`.
-   Enlace fijo a la última versión: `https://github.com/<cuenta>/shalom-store/releases/latest/download/ShalomStore.apk`
+   Enlace fijo a la última versión: `https://github.com/ayrabraham20261-debug/shalom-store/releases/latest/download/ShalomStore.apk`
 2. Instalalo (Android puede pedir permiso para "instalar apps desconocidas").
 3. Las versiones nuevas se instalan **encima** de la anterior, sin borrar los datos.
 
