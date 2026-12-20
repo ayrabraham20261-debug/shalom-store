@@ -54,6 +54,7 @@ class CapturasTest {
                 Thread.sleep(450)
             }
             dispositivo.wait(Until.gone(By.text("SHALOM")), 15_000)
+            cerrarAvisosDelSistema()
             paso("perfiles") {
                 esperar(By.text("¿Quién usa el celular?"))
                 Thread.sleep(900)
@@ -207,7 +208,22 @@ class CapturasTest {
     private fun boton(texto: String): BySelector = By.text(Pattern.compile("(?i)" + Pattern.quote(texto)))
 
     private fun esperar(selector: BySelector, ms: Long = 15_000) {
-        check(dispositivo.wait(Until.hasObject(selector), ms)) { "No apareció $selector" }
+        if (dispositivo.wait(Until.hasObject(selector), ms)) return
+        // El emulador lento de GitHub a veces muestra "Pixel Launcher isn't responding" encima de la app.
+        check(cerrarAvisosDelSistema() && dispositivo.wait(Until.hasObject(selector), ms)) { "No apareció $selector" }
+    }
+
+    /** Si el sistema muestra que una app "no responde", toca "Esperar". Devuelve si había algún aviso. */
+    private fun cerrarAvisosDelSistema(): Boolean {
+        var habia = false
+        repeat(4) {
+            val aviso = dispositivo.hasObject(By.textContains("isn't responding")) || dispositivo.hasObject(By.textContains("no responde"))
+            if (!aviso) return habia
+            habia = true
+            (dispositivo.findObject(By.text("Wait")) ?: dispositivo.findObject(By.text("Esperar")))?.click()
+            Thread.sleep(1_500)
+        }
+        return habia
     }
 
     private fun tocar(selector: BySelector) {
