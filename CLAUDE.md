@@ -11,6 +11,9 @@
 ## Reglas de código (no negociables)
 - Kotlin + Jetpack Compose + Material 3. MVVM con capas `ui` → `domain` → `data`. Hilt para dependencias.
 - **Room es la fuente de verdad.** La UI nunca usa Firebase directamente; solo `data/sync` escribe en Firestore.
+- Sincronización: `MotorSync` trabaja con `AlmacenSync` (Room, `AlmacenSyncRoom`) y `ServidorRemoto` (Firestore en la etapa 8).
+  Las reglas de mezcla están en `ReglasSync` (Kotlin puro, con pruebas). Una tabla nueva que se sincroniza va en `TablasSync`
+  y necesita las columnas de `SyncMeta`.
 - **Dinero:** `Long` en centavos (`core/util/Dinero.kt`). Nunca `Double` ni `Float` para montos.
 - **Ids:** `Ids.nuevo()` (UUID). Variantes: `Ids.variante(productoId, talle, color)`.
 - Toda entidad sincronizable lleva `@Embedded val sync: SyncMeta`. Toda escritura local usa `SyncMeta.nuevo(...)` o `.modificado(...)` (sube la versión y queda `PENDIENTE`).

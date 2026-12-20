@@ -50,3 +50,18 @@ data class PinLocalEntity(
     val recuperacionHash: String? = null,
     val actualizado: Long,
 )
+
+/**
+ * Filas que la sincronización no pudo mezclar sola (por ejemplo, una prenda entregada en un celular
+ * y cancelada en otro). Guarda cómo está en el servidor para que una persona decida. No se sincroniza.
+ */
+@Entity(tableName = "conflictos_sync")
+data class ConflictoSyncEntity(
+    /** "tabla/filaId" */
+    @PrimaryKey val id: String,
+    val tabla: String,
+    val filaId: String,
+    /** La fila del servidor, en texto (JSON). */
+    val datosServidor: String,
+    val detectado: Long,
+)

@@ -1,6 +1,8 @@
 package com.shalomstore.app.di
 
 import com.shalomstore.app.data.copias.ExportadorCsv
+import com.shalomstore.app.data.sync.AlmacenSync
+import com.shalomstore.app.data.sync.AlmacenSyncRoom
 import com.shalomstore.app.data.copias.GestorCopias
 import com.shalomstore.app.data.repositorio.ClientesRepositorioImpl
 import com.shalomstore.app.data.repositorio.UsuariosRepositorioImpl
@@ -59,6 +61,9 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun vincularFinanzas(impl: FinanzasRepositorioImpl): FinanzasRepositorio
+
+    @Binds
+    abstract fun vincularAlmacenSync(impl: AlmacenSyncRoom): AlmacenSync
 
     @Binds
     abstract fun vincularCopias(impl: GestorCopias): CopiasRepositorio

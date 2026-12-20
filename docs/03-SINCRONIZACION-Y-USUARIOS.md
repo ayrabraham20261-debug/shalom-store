@@ -36,6 +36,11 @@ Firestore guarda su propia caché mínima: la copia completa está en Room, así
 
 ## 3. Conflictos (cuando dos celulares tocan lo mismo)
 
+**Cómo se detectan (ya programado en `data/sync`):** cada fila del celular guarda en `serverUpdatedAt` la hora de la
+última versión del servidor que vio. Al subir, si el servidor sigue en esa versión, el cambio avanza sin discusión.
+Si no, alguien la cambió mientras tanto y se aplica la regla de la tabla (`ReglasSync`). Al bajar, nunca se pisan
+cambios del celular que todavía no se subieron. Lo que no se puede decidir solo queda en `conflictos_sync`.
+
 | Dato | Regla |
 |---|---|
 | Apartados nuevos, pagos, movimientos de stock, gastos, auditoría | **Solo se agregan** con id único: nunca chocan. |

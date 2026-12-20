@@ -12,7 +12,7 @@ Cada etapa termina con: código revisado, pruebas automáticas, **APK generado p
 | 5 | Gastos, costos, ganancias y reportes | ✅ Lista |
 | 6 | Copias de seguridad y planillas | ✅ Lista |
 | 7 | Usuarios, PIN y permisos (en el celular) | ✅ Lista |
-| 8 | Cuentas y sincronización entre celulares (Firebase) | ⏸ Necesita tu proyecto de Firebase |
+| 8 | Cuentas y sincronización entre celulares (Firebase) | 🟡 Motor listo y probado · falta conectar Firebase |
 | 9 | Pulido final y versión firmada | Pendiente (después de probar en celulares reales) |
 
 > El orden cambió respecto del plan original: primero se hizo todo lo que funciona en un solo celular
@@ -59,11 +59,18 @@ Cada etapa termina con: código revisado, pruebas automáticas, **APK generado p
 - Registro de cambios: quién anuló un pago, cambió un precio, ajustó stock, restauró una copia…
 
 ## Etapa 8 · Cuentas y sincronización entre celulares
-**Necesita que crees un proyecto gratis en Firebase** (te guío paso a paso) y me pases el archivo de configuración.
+**Parte 1 · Motor de sincronización ✅** (no necesita Firebase)
+- Sube lo pendiente de cada celular y baja lo que cambiaron los demás, por tandas, sin perder filas.
+- Reglas de mezcla por tabla: último cambio gana (clientes, prendas del inventario…), los borrados no se deshacen,
+  movimientos y auditoría solo se agregan, los pagos anulados quedan anulados, el estado de una prenda solo avanza.
+- "Entregada en un celular y cancelada en otro" queda marcado como conflicto para que lo decida una persona.
+- Probado con dos celulares simulados trabajando sin conexión (13 situaciones) y el SQL probado sobre la base real.
+
+**Parte 2 · Conectar Firebase** (necesita que crees el proyecto gratis; te guío paso a paso)
 - Ingreso con cuenta, crear la tienda e invitar empleados con código; cada uno en su celular.
-- Motor de sincronización (subida, bajada, tiempo real, segundo plano), reserva de bloques de números de caja,
-  conflictos e indicador de estado. Publicar las reglas de seguridad de Firestore.
-- Los perfiles con PIN siguen sirviendo para un celular compartido.
+- Conexión del motor con Cloud Firestore, tiempo real durante el live y sincronización en segundo plano.
+- Reserva de bloques de números de caja en la nube, fotos, pantalla de conflictos e indicador de estado.
+- Publicar las reglas de seguridad de Firestore. Los perfiles con PIN siguen sirviendo para un celular compartido.
 
 ## Etapa 9 · Pulido final
 - Ajustes según lo que encuentres usándola en el live, pruebas con varios celulares, detalles visuales.

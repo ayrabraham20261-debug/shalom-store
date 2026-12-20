@@ -9,8 +9,8 @@ App Android profesional: funciona **con y sin internet** y en **varios celulares
 cajas y apartados, pagos y deudas, entregas, gastos y ganancias, reportes, copias de seguridad,
 planillas para Excel, y usuarios con PIN y permisos.
 
-**Próxima (etapa 8):** cuentas y sincronización entre varios celulares con Firebase
-(hace falta crear el proyecto de Firebase). Detalle en el [plan de etapas](docs/04-PLAN-DE-ETAPAS.md).
+**Etapa 8 en curso:** el motor de sincronización entre celulares ya está programado y probado;
+falta conectarlo con Firebase (hace falta crear el proyecto). Detalle en el [plan de etapas](docs/04-PLAN-DE-ETAPAS.md).
 
 ## Qué hace la app hoy
 

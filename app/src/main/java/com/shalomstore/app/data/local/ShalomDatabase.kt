@@ -24,6 +24,7 @@ import com.shalomstore.app.data.local.entidades.ItemCajaEntity
 import com.shalomstore.app.data.local.entidades.MovimientoStockEntity
 import com.shalomstore.app.data.local.entidades.PagoEntity
 import com.shalomstore.app.data.local.entidades.ProductoEntity
+import com.shalomstore.app.data.local.entidades.ConflictoSyncEntity
 import com.shalomstore.app.data.local.entidades.PinLocalEntity
 import com.shalomstore.app.data.local.entidades.SyncCursorEntity
 import com.shalomstore.app.data.local.entidades.TiendaEntity
@@ -66,6 +67,7 @@ import com.shalomstore.app.data.local.vistas.VistaStockVariante
         BloqueNumeracionEntity::class,
         SyncCursorEntity::class,
         PinLocalEntity::class,
+        ConflictoSyncEntity::class,
     ],
     views = [
         VistaStockVariante::class,

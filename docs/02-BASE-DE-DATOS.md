@@ -190,6 +190,8 @@ stateDiagram-v2
 - `sync_cursores`: hasta dónde se descargó cada colección.
 - `pines_locales`: el PIN de cada perfil **en este celular** (`usuarioId`, `pinHash`, `recuperacionHash` del dueño/a).
   Se guarda el resultado de PBKDF2, nunca el PIN. Viaja dentro de las copias de seguridad.
+- `conflictos_sync`: filas que la sincronización no pudo mezclar sola (`tabla`, `filaId`, `datosServidor` en JSON,
+  `detectado`). Una persona decide y el cambio avanza.
 
 ## 5. Cálculos
 
@@ -226,6 +228,6 @@ Las reglas de seguridad (borrador) están en `firebase/firestore.rules`.
 
 ## 7. Cambios futuros de la base
 
-- Versión actual: **1** (`ShalomDatabase.VERSION`: 19 tablas y 2 vistas). Room guarda la "foto" de cada versión en `app/schemas/` (se genera al compilar).
+- Versión actual: **1** (`ShalomDatabase.VERSION`: 20 tablas y 2 vistas). Room guarda la "foto" de cada versión en `app/schemas/` (se genera al compilar).
 - Desde la primera versión instalada: **cada cambio = nueva versión + migración**. Nunca se usa el borrado automático de datos.
 - Las copias de seguridad guardan la versión de la base: una copia vieja se restaura en una app nueva (Room corre las migraciones al abrirla); una copia de una app más nueva se rechaza con un aviso.
