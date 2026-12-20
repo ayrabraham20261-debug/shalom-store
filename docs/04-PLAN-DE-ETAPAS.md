@@ -71,7 +71,8 @@ Pedido: identidad de **lujo tecnológico y boutique internacional**, sin cambiar
 - **D4 · Gastos, ganancias, usuarios y ajustes:** columnas de ventas por hora/día/mes, ganancia y barras por
   categoría; menú Más, ajustes, equipo, registro en línea de tiempo, copias y formularios.
 - Consulta nueva de ventas por fecha (sin cambiar tablas: la base sigue en la versión 1) y reglas de agrupado con pruebas.
-- Capturas automáticas en un emulador de GitHub Actions con una tienda de muestra.
+- Capturas automáticas en un emulador de GitHub Actions con una tienda de muestra (Android 14 y 11).
+- Arreglo: "Cambiar de usuario" ya no puede quedar pisado por una actualización atrasada de la sesión.
 
 ## Etapa 8 · Cuentas y sincronización entre celulares
 **Parte 1 · Motor de sincronización ✅** (no necesita Firebase)

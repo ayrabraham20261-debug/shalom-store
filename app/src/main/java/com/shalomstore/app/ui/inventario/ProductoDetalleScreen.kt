@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -344,7 +345,13 @@ private fun DatoRapido(titulo: String, valor: String, modifier: Modifier = Modif
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(valor, style = Estilos.cifra, color = Paleta.Marfil, maxLines = 1)
         Spacer(Modifier.height(2.dp))
-        Rotulo(titulo)
+        Text(
+            text = titulo.uppercase(),
+            style = Estilos.rotulo,
+            color = Paleta.TextoSecundario,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
     }
 }
 
