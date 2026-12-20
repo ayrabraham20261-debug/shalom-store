@@ -59,4 +59,20 @@ class InventarioTest {
         assertEquals("1500", Dinero.paraEditar(150_000))
         assertEquals(150_050L, Dinero.parsear(Dinero.paraEditar(150_050)))
     }
+
+    @Test
+    fun eliminarUnaPrendaPideCerrarLasCajasYDejaElStockEnCero() {
+        assertNull(ReglasInventario.motivoParaNoEliminar(0))
+        assertNotNull(ReglasInventario.motivoParaNoEliminar(1))
+        assertEquals(
+            "Tiene 3 prendas apartadas en cajas. Entregalas o cancelalas antes de eliminarla.",
+            ReglasInventario.motivoParaNoEliminar(3),
+        )
+        // Solo se ajustan los talles/colores que no están en cero; un stock negativo se corrige hacia arriba.
+        assertEquals(
+            mapOf("s-negro" to -5, "l-negro" to 2),
+            ReglasInventario.ajustesParaEliminar(mapOf("s-negro" to 5, "m-negro" to 0, "l-negro" to -2)),
+        )
+        assertEquals(emptyMap<String, Int>(), ReglasInventario.ajustesParaEliminar(emptyMap()))
+    }
 }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
@@ -66,6 +67,7 @@ import com.shalomstore.app.ui.componentes.BotonRedondo
 import com.shalomstore.app.ui.componentes.CampoDinero
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
+import com.shalomstore.app.ui.componentes.DialogoConfirmar
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.FilaDato
 import com.shalomstore.app.ui.componentes.FotoPrenda
@@ -140,6 +142,14 @@ class ProductoDetalleViewModel @Inject constructor(
             avisar(if (actual.activo) "Prenda pausada: no aparece en el Modo Live" else "Prenda activa otra vez")
         }
     }
+
+    /** Elimina la prenda; si sale bien, cierra la ficha. Si no se puede, avisa el motivo. */
+    fun eliminar(alTerminar: () -> Unit) {
+        ejecutar {
+            inventario.eliminarProducto(productoId)
+            alTerminar()
+        }
+    }
 }
 
 @Composable
@@ -156,6 +166,7 @@ fun ProductoDetalleScreen(
     var menuAbierto by remember { mutableStateOf(false) }
     var mostrarIngreso by remember { mutableStateOf(false) }
     var varianteAjuste by remember { mutableStateOf<VarianteConStock?>(null) }
+    var confirmarEliminar by remember { mutableStateOf(false) }
     EfectoMensajes(viewModel.mensajes, snackbar)
 
     val datos = producto
@@ -175,6 +186,14 @@ fun ProductoDetalleScreen(
                             onClick = {
                                 menuAbierto = false
                                 viewModel.alternarActivo()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Eliminar prenda", color = Paleta.Coral) },
+                            leadingIcon = { Icon(imageVector = IconosShalom.Borrar, contentDescription = null, tint = Paleta.Coral) },
+                            onClick = {
+                                menuAbierto = false
+                                confirmarEliminar = true
                             },
                         )
                     }
@@ -245,7 +264,33 @@ fun ProductoDetalleScreen(
                 item { TituloSeccion("Movimientos") }
                 items(movimientos, key = { it.id }) { movimiento -> FilaMovimiento(movimiento) }
             }
+            if (viewModel.puedeGestionar) {
+                item {
+                    Box(modifier = Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
+                        TextButton(onClick = { confirmarEliminar = true }) {
+                            Icon(imageVector = IconosShalom.Borrar, contentDescription = null, tint = Paleta.Coral, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Eliminar esta prenda", color = Paleta.Coral)
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    if (confirmarEliminar) {
+        val stock = variantes.filter { it.activo }.sumOf { it.stock }
+        DialogoConfirmar(
+            titulo = "¿Eliminar ${datos?.nombre ?: "la prenda"}?",
+            texto = textoEliminar(stock),
+            textoConfirmar = "Eliminar",
+            peligroso = true,
+            alConfirmar = {
+                confirmarEliminar = false
+                viewModel.eliminar(alTerminar = alVolver)
+            },
+            alCancelar = { confirmarEliminar = false },
+        )
     }
 
     if (mostrarIngreso) {
@@ -267,6 +312,13 @@ fun ProductoDetalleScreen(
             alCancelar = { varianteAjuste = null },
         )
     }
+}
+
+/** Lo que pasa al eliminar una prenda, dicho claro antes de confirmar. */
+internal fun textoEliminar(stock: Int): String = buildString {
+    append("Sale del inventario, del Modo Live y de las búsquedas. Las ventas, cajas y reportes anteriores no cambian.")
+    if (stock > 0) append(" Tiene $stock ${if (stock == 1) "unidad" else "unidades"} en stock: se dan de baja.")
+    append(" Si solo querés que no se venda por un tiempo, usá “Pausar”.")
 }
 
 /** Foto grande de la prenda con su nombre y precio sobre un velo oscuro, como en una vidriera. */

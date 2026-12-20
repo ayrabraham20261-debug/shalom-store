@@ -126,6 +126,13 @@ interface InventarioRepositorio {
     /** Suma (positivo) o resta (negativo) stock con un motivo. Queda en la auditoría. */
     suspend fun ajustarStock(varianteId: String, cantidad: Int, motivo: String)
     suspend fun cambiarActivo(productoId: String, activo: Boolean)
+
+    /**
+     * Elimina la prenda (borrado lógico): sale del inventario, del Modo Live y de las búsquedas.
+     * Las ventas y reportes anteriores no cambian. Si tenía stock, queda en cero con un ajuste.
+     * No se puede mientras tenga prendas apartadas en alguna caja.
+     */
+    suspend fun eliminarProducto(productoId: String)
 }
 
 interface VentasRepositorio {

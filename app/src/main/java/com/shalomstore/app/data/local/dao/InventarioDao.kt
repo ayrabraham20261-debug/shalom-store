@@ -90,6 +90,10 @@ interface InventarioDao {
     @Query("SELECT COUNT(*) FROM productos")
     suspend fun cantidadProductos(): Int
 
+    /** Prendas de este producto que siguen apartadas en alguna caja (no se puede eliminar mientras tanto). */
+    @Query("SELECT COALESCE(SUM(cantidad), 0) FROM items_caja WHERE productoId = :productoId AND deleted = 0 AND estado = 'APARTADO'")
+    suspend fun prendasApartadasDeProducto(productoId: String): Int
+
     @Upsert
     suspend fun guardarProducto(producto: ProductoEntity)
 

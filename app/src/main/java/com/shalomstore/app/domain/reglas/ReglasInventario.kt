@@ -68,4 +68,18 @@ object ReglasInventario {
 
     /** Margen de ganancia sobre el precio, en porcentaje entero. */
     fun margen(precio: Long, costo: Long): Int? = if (precio <= 0) null else (((precio - costo) * 100) / precio).toInt()
+
+    /** Si la prenda no se puede eliminar, el motivo para mostrarlo tal cual; null si se puede. */
+    fun motivoParaNoEliminar(prendasApartadas: Int): String? = when {
+        prendasApartadas == 1 -> "Tiene 1 prenda apartada en una caja. Entregala o cancelala antes de eliminarla."
+        prendasApartadas > 1 -> "Tiene $prendasApartadas prendas apartadas en cajas. Entregalas o cancelalas antes de eliminarla."
+        else -> null
+    }
+
+    /**
+     * Al eliminar una prenda, cada talle/color con stock queda en cero con un ajuste
+     * (así el historial de movimientos sigue cerrando). Devuelve id de variante → cantidad a sumar.
+     */
+    fun ajustesParaEliminar(stockPorVariante: Map<String, Int>): Map<String, Int> =
+        stockPorVariante.filterValues { it != 0 }.mapValues { (_, stock) -> -stock }
 }

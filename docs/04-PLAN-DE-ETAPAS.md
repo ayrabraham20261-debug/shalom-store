@@ -34,6 +34,9 @@ Cada etapa termina con: código revisado, pruebas automáticas, **APK generado p
 ## Etapa 2 · Inventario ✅
 - Categorías, prendas con código corto, foto y precio; talles y colores con stock calculado por movimientos.
 - Ingresos de mercadería con costo (privado), ajustes con motivo, alerta de stock bajo.
+- Eliminar prendas (desde la ficha o manteniendo apretada la tarjeta): sale del inventario y del Modo Live,
+  las ventas y reportes anteriores no cambian, el stock que tenía queda en cero con un ajuste y queda en el registro.
+  No se puede mientras tenga prendas apartadas en alguna caja. Para dejar de venderla un tiempo: "Pausar".
 
 ## Etapa 3 · Modo Live y cajas ✅
 - Iniciar y finalizar lives. Pantalla rápida: caja → código → talle/color → apartado.

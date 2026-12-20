@@ -97,6 +97,28 @@ class CapturasTest {
             paso("producto-detalle-abajo") { desplazar() }
             volver()
 
+            // Eliminar prendas desde la grilla (manteniendo apretada la tarjeta).
+            paso("eliminar-bloqueada") {
+                pestana("Inventario")
+                buscarEnInventario("pollera")
+                mantener(By.text(DatosDeMuestra.PRENDA_APARTADA))
+                esperar(By.text("Eliminar"))
+                tocar(By.text("Eliminar"))
+                // Tiene prendas apartadas en cajas: no se elimina y avisa por qué.
+                esperar(By.textContains("apartadas"))
+                check(dispositivo.hasObject(By.text(DatosDeMuestra.PRENDA_APARTADA))) { "Se eliminó una prenda apartada" }
+            }
+            paso("eliminar-confirmar") {
+                buscarEnInventario("capri")
+                mantener(By.text(DatosDeMuestra.PRENDA_PARA_ELIMINAR))
+                esperar(By.text("Eliminar"))
+            }
+            paso("eliminar-listo") {
+                tocar(By.text("Eliminar"))
+                check(dispositivo.wait(Until.gone(By.text(DatosDeMuestra.PRENDA_PARA_ELIMINAR)), 8_000)) { "La prenda no se eliminó" }
+                buscarEnInventario("")
+            }
+
             // Menú Más: cada opción se abre desde el menú y se vuelve.
             val marcaMas = By.text("Datos de la tienda y números de caja")
             for ((nombre, opcion) in listOf(
@@ -172,6 +194,19 @@ class CapturasTest {
         esperar(By.text(texto), 8_000)
         dispositivo.findObjects(By.text(texto)).maxByOrNull { it.visibleBounds.top }!!.click()
         Thread.sleep(1_800)
+    }
+
+    private fun mantener(selector: BySelector) {
+        esperar(selector, 8_000)
+        (dispositivo.findObject(selector) ?: error("Desapareció $selector")).longClick()
+        Thread.sleep(900)
+    }
+
+    /** Escribe en el buscador del inventario (vacío = mostrar todo). */
+    private fun buscarEnInventario(texto: String) {
+        val campo = dispositivo.findObject(By.clazz("android.widget.EditText")) ?: error("No está el buscador")
+        campo.text = texto
+        Thread.sleep(1_200)
     }
 
     private fun desplazar(arriba: Boolean = false) {

@@ -241,4 +241,37 @@ class InventarioRepositorioImpl @Inject constructor(
         if (actual.activo == activo) return
         dao.guardarProducto(actual.copy(activo = activo, sync = sellos.modificado(actual.sync)))
     }
+
+    override suspend fun eliminarProducto(productoId: String) {
+        guardia.exigir(Permiso.GESTIONAR_INVENTARIO)
+        db.withTransaction {
+            val actual = dao.producto(productoId)?.takeIf { !it.sync.deleted } ?: throw ErrorDeNegocio("La prenda ya no existe.")
+            ReglasInventario.motivoParaNoEliminar(dao.prendasApartadasDeProducto(productoId))?.let { throw ErrorDeNegocio(it) }
+
+            val variantes = dao.variantesDeProducto(productoId).filter { !it.sync.deleted }
+            val ajustes = ReglasInventario.ajustesParaEliminar(variantes.associate { it.id to dao.stockDe(it.id) })
+            ajustes.forEach { (varianteId, cantidad) ->
+                dao.insertarMovimiento(
+                    MovimientoStockEntity(
+                        id = Ids.nuevo(),
+                        varianteId = varianteId,
+                        productoId = productoId,
+                        tipo = TipoMovimiento.AJUSTE,
+                        cantidad = cantidad,
+                        nota = "Prenda eliminada",
+                        fecha = sellos.ahora(),
+                        sync = sellos.nuevo(),
+                    ),
+                )
+            }
+            if (variantes.isNotEmpty()) dao.guardarVariantes(variantes.map { it.copy(sync = sellos.borrado(it.sync)) })
+            dao.guardarProducto(actual.copy(sync = sellos.borrado(actual.sync)))
+
+            val unidades = -ajustes.values.sum()
+            auditor.registrar(
+                "PRENDA_ELIMINADA", "productos", productoId,
+                "${actual.codigo} · ${actual.nombre}" + if (unidades > 0) " · se dieron de baja $unidades unidades" else "",
+            )
+        }
+    }
 }

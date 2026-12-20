@@ -1,8 +1,9 @@
 package com.shalomstore.app.ui.inventario
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,11 +23,14 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +50,8 @@ import com.shalomstore.app.ui.componentes.BotonFlotanteDorado
 import com.shalomstore.app.ui.componentes.CampoBusqueda
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.ChipFiltro
+import com.shalomstore.app.ui.componentes.DialogoConfirmar
+import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.EstadoVacio
 import com.shalomstore.app.ui.componentes.FotoPrenda
 import com.shalomstore.app.ui.componentes.PantallaPrincipal
@@ -74,7 +80,7 @@ import javax.inject.Inject
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class InventarioViewModel @Inject constructor(
-    repositorio: InventarioRepositorio,
+    private val repositorio: InventarioRepositorio,
     sesion: SesionRepositorio,
 ) : ViewModelBase() {
 
@@ -99,6 +105,13 @@ class InventarioViewModel @Inject constructor(
     fun elegirCategoria(id: String?) {
         categoriaElegida.value = id
     }
+
+    fun eliminar(producto: ProductoResumen) {
+        ejecutar {
+            repositorio.eliminarProducto(producto.id)
+            avisar("Se eliminó ${producto.nombre}")
+        }
+    }
 }
 
 @Composable
@@ -111,9 +124,13 @@ fun InventarioScreen(
     val categoria by viewModel.categoria.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
     val productos by viewModel.productos.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    var aEliminar by remember { mutableStateOf<ProductoResumen?>(null) }
+    EfectoMensajes(viewModel.mensajes, snackbar)
 
     PantallaPrincipal(
         titulo = "Inventario",
+        snackbar = snackbar,
         botonFlotante = {
             if (viewModel.puedeCrear) {
                 BotonFlotanteDorado(texto = "Nueva prenda", icono = IconosShalom.Agregar, alTocar = alNuevoProducto)
@@ -159,15 +176,22 @@ fun InventarioScreen(
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         val unidades = lista.sumOf { it.stockTotal.coerceAtLeast(0) }
-                        Rotulo(
-                            texto = "${if (lista.size == 1) "1 prenda" else "${lista.size} prendas"} · $unidades unidades en stock",
-                            modifier = Modifier.padding(start = 4.dp),
-                        )
+                        Column(modifier = Modifier.padding(start = 4.dp)) {
+                            Rotulo("${if (lista.size == 1) "1 prenda" else "${lista.size} prendas"} · $unidades unidades en stock")
+                            if (viewModel.puedeCrear) {
+                                Text(
+                                    text = "Mantené apretada una prenda para eliminarla.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Paleta.TextoTenue,
+                                )
+                            }
+                        }
                     }
                     itemsIndexed(lista, key = { _, producto -> producto.id }) { indice, producto ->
                         TarjetaPrenda(
                             producto = producto,
                             alTocar = { alAbrirProducto(producto.id) },
+                            alMantener = if (viewModel.puedeCrear) ({ aEliminar = producto }) else null,
                             modifier = Modifier.aparecer(indice),
                         )
                     }
@@ -175,20 +199,42 @@ fun InventarioScreen(
             }
         }
     }
+
+    aEliminar?.let { producto ->
+        DialogoConfirmar(
+            titulo = "¿Eliminar ${producto.nombre}?",
+            texto = textoEliminar(producto.stockTotal),
+            textoConfirmar = "Eliminar",
+            peligroso = true,
+            alConfirmar = {
+                aEliminar = null
+                viewModel.eliminar(producto)
+            },
+            alCancelar = { aEliminar = null },
+        )
+    }
 }
 
 /** Tarjeta de la vidriera: foto 4:5, stock arriba, precio dorado sobre un velo y el nombre abajo. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TarjetaPrenda(producto: ProductoResumen, alTocar: () -> Unit, modifier: Modifier = Modifier) {
+fun TarjetaPrenda(
+    producto: ProductoResumen,
+    alTocar: () -> Unit,
+    modifier: Modifier = Modifier,
+    alMantener: (() -> Unit)? = null,
+) {
     val forma = RoundedCornerShape(22.dp)
     Column(
         modifier = modifier
             .clip(forma)
             .background(Degradados.tarjeta)
             .border(1.dp, Degradados.bordeTarjeta, forma)
-            .clickable(
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(color = Paleta.Oro),
+                onLongClickLabel = if (alMantener != null) "Eliminar" else null,
+                onLongClick = alMantener,
                 onClick = alTocar,
             ),
     ) {

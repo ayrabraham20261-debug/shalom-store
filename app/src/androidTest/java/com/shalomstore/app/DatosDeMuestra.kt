@@ -29,6 +29,8 @@ import java.io.File
 object DatosDeMuestra {
     const val DUENA = "Abigail"
     const val PIN_DUENA = "2468"
+    const val PRENDA_PARA_ELIMINAR = "Remera oversize Capri"
+    const val PRENDA_APARTADA = "Pollera plisada París"
 
     private const val DIA = 24L * 60 * 60 * 1000
 
@@ -54,6 +56,8 @@ object DatosDeMuestra {
         Prenda("sweater_nordico", "SWE-006", "Sweater tejido Nórdico", "Tejidos", "Tejido grueso con puños acanalados.", 39_000_00, 17_500_00, listOf("Único"), listOf("Crudo"), 5),
         Prenda("pollera_paris", "POL-007", "Pollera plisada París", "Polleras", "Plisada, cintura elastizada.", 34_000_00, 15_000_00, listOf("S", "M"), listOf("Bordó"), 2),
         Prenda("buzo_lima", "BUZ-008", "Buzo con capucha Lima", "Buzos", "Frisa invierno, bolsillo canguro.", 42_000_00, 19_000_00, listOf("M", "L", "XL"), listOf("Gris melange"), 2),
+        // Sin ventas: la prueba la elimina para comprobar "Eliminar prenda".
+        Prenda("remera_capri", "REM-009", PRENDA_PARA_ELIMINAR, "Remeras", "Algodón liviano, corte amplio.", 21_000_00, 8_500_00, listOf("M", "L"), listOf("Celeste"), 2),
     )
 
     private val clientes = listOf(

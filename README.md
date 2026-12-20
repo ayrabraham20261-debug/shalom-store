@@ -23,7 +23,7 @@ falta conectarlo con Firebase (hace falta crear el proyecto). Detalle en el [pla
 | **Inicio** | Lo vendido hoy con la tendencia de la semana, live en curso, stock por agotarse, cajas abiertas, deuda total |
 | **Live** | Iniciar el live y apartar en segundos: número de caja → código → talle/color |
 | **Clientes** | Ficha con foto, @ de TikTok, número de caja permanente, caja, pagos, entregas e historial |
-| **Inventario** | Prendas con código, foto, talles, colores, stock, ingresos con costo y ajustes |
+| **Inventario** | Prendas con código, foto, talles, colores, stock, ingresos con costo y ajustes; pausar o eliminar prendas |
 | **Más** | Cobranzas y deudores, reportes y ganancias, gastos, copias, planillas, usuarios, registro de cambios, ajustes |
 
 ## Bajar el APK al celular
