@@ -70,11 +70,19 @@ jobs:
             --latest
 
   capturas:
-    name: Capturas de pantalla en un emulador
+    name: Capturas de pantalla (Android ${{ matrix.api }})
     # Solo en las ramas de trabajo: sirve para revisar el diseño antes de pasarlo a main.
     if: github.event_name != 'pull_request' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 34
+            gpu: swangle_indirect
+          - api: 30
+            gpu: swiftshader_indirect
 
     steps:
       - name: Descargar el código
@@ -103,17 +111,19 @@ jobs:
       - name: Recorrer la app y sacar capturas
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          ram-size: 4096M
           disable-animations: false
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           script: bash .github/scripts/capturas.sh
 
       - name: Guardar las capturas
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: capturas-${{ github.run_number }}
+          name: capturas-api${{ matrix.api }}-${{ github.run_number }}
           path: capturas/
           retention-days: 14

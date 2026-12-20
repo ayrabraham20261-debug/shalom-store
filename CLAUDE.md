@@ -30,6 +30,13 @@
 - Copias: el formato vive en `data/copias/FormatoCopia.kt` (Kotlin puro, con pruebas). Si cambia, subir `FORMATO`.
 - Textos de la app en español rioplatense.
 
+## Diseño (ver `docs/05-DISENO.md`)
+- Siempre oscuro: colores de `Paleta`/`Degradados`, tipografías de `Fuentes`/`Estilos`. No usar colores sueltos.
+- Íconos solo de `IconosShalom` (trazo fino 1,5 sobre 24×24). No usar `Icons.*` de Material.
+- Pantallas con `PantallaPrincipal`/`PantallaInterna`; tarjetas `TarjetaShalom`; acciones `BotonDorado`/`BotonContorno`.
+- Gráficos con `Graficos.kt`: una serie por gráfico, valores al tocar, barras ordenadas en vez de tortas.
+- Rediseñar = cambiar la vista: no tocar view models, reglas ni base de datos salvo que haga falta un dato nuevo.
+
 ## Base de datos
 - Versión actual: **1** (`ShalomDatabase.VERSION`). Room exporta el esquema en `app/schemas/`.
 - Ya hay versiones instaladas: cada cambio de tablas = `VERSION` + 1 y su migración. **Nunca** `fallbackToDestructiveMigration`.

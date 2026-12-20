@@ -28,7 +28,7 @@ class CapturasTest {
     private val instrumentacion = InstrumentationRegistry.getInstrumentation()
     private val dispositivo = UiDevice.getInstance(instrumentacion)
     private val carpeta by lazy {
-        File(instrumentacion.targetContext.getExternalFilesDir(null), "capturas").apply {
+        File(instrumentacion.targetContext.filesDir, "capturas").apply {
             deleteRecursively()
             mkdirs()
         }
@@ -43,7 +43,9 @@ class CapturasTest {
             .setWaitForIdleTimeout(300)
             .setActionAcknowledgmentTimeout(300)
         val app = instrumentacion.targetContext.applicationContext as Application
+        Log.i("Capturas", "Cargando datos de muestra")
         runBlocking { DatosDeMuestra.cargar(instrumentacion.context, app) }
+        Log.i("Capturas", "Datos cargados; abriendo la app")
 
         ActivityScenario.launch(MainActivity::class.java).use {
             Thread.sleep(1_400)
@@ -109,6 +111,7 @@ class CapturasTest {
 
     /** Hace el paso y saca la captura; si algo falla, lo anota y sigue. */
     private fun paso(nombre: String, accion: () -> Unit) {
+        Log.i("Capturas", "Paso: $nombre")
         try {
             accion()
             Thread.sleep(700)

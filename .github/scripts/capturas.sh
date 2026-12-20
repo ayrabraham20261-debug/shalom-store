@@ -4,7 +4,7 @@ set -uo pipefail
 
 APP=app/build/outputs/apk/debug/app-debug.apk
 PRUEBA=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-CARPETA_EMULADOR=/sdcard/Android/data/com.shalomstore.app/files/capturas
+PAQUETE=com.shalomstore.app
 
 adb wait-for-device
 adb shell settings put system screen_off_timeout 1800000 || true
@@ -15,12 +15,15 @@ adb shell wm dismiss-keyguard || true
 adb install -r "$APP"
 adb install -r "$PRUEBA"
 
-adb shell am instrument -w -e class com.shalomstore.app.CapturasTest \
-  com.shalomstore.app.test/androidx.test.runner.AndroidJUnitRunner | tee capturas-registro.txt
+# Como máximo 15 minutos: si algo se traba, igual se bajan las capturas que se hayan sacado.
+timeout 900 adb shell am instrument -w -e class $PAQUETE.CapturasTest \
+  $PAQUETE.test/androidx.test.runner.AndroidJUnitRunner | tee capturas-registro.txt
 
+# Las capturas quedan en la carpeta privada de la app (versión de prueba): se copian con run-as.
 mkdir -p capturas
-adb pull "$CARPETA_EMULADOR/." capturas/ || true
-adb logcat -d -t 3000 > capturas/logcat.txt || true
+timeout 120 adb exec-out run-as $PAQUETE sh -c 'cd files/capturas && tar -cf - .' > capturas.tar || true
+tar -xf capturas.tar -C capturas || true
+timeout 60 adb logcat -d -t 6000 > capturas/logcat.txt || true
 cp capturas-registro.txt capturas/ || true
 ls -la capturas
 

@@ -9,6 +9,10 @@ App Android profesional: funciona **con y sin internet** y en **varios celulares
 cajas y apartados, pagos y deudas, entregas, gastos y ganancias, reportes, copias de seguridad,
 planillas para Excel, y usuarios con PIN y permisos.
 
+**Rediseño visual listo:** identidad de lujo en negro, oro y champagne en todas las pantallas
+(logo, bienvenida animada, tablero con gráficos, vidriera de prendas con fotos, estudio del live).
+Detalle en [05 · Identidad visual](docs/05-DISENO.md).
+
 **Etapa 8 en curso:** el motor de sincronización entre celulares ya está programado y probado;
 falta conectarlo con Firebase (hace falta crear el proyecto). Detalle en el [plan de etapas](docs/04-PLAN-DE-ETAPAS.md).
 
@@ -16,7 +20,7 @@ falta conectarlo con Firebase (hace falta crear el proyecto). Detalle en el [pla
 
 | Sección | Qué se puede hacer |
 |---|---|
-| **Inicio** | Live en curso, lo vendido y cobrado hoy, cajas abiertas, deuda total |
+| **Inicio** | Lo vendido hoy con la tendencia de la semana, live en curso, stock por agotarse, cajas abiertas, deuda total |
 | **Live** | Iniciar el live y apartar en segundos: número de caja → código → talle/color |
 | **Clientes** | Ficha con foto, @ de TikTok, número de caja permanente, caja, pagos, entregas e historial |
 | **Inventario** | Prendas con código, foto, talles, colores, stock, ingresos con costo y ajustes |
@@ -37,6 +41,7 @@ falta conectarlo con Firebase (hace falta crear el proyecto). Detalle en el [pla
 | [02 · Base de datos](docs/02-BASE-DE-DATOS.md) | Tablas, campos, cálculos y estructura en la nube |
 | [03 · Sincronización, usuarios y copias](docs/03-SINCRONIZACION-Y-USUARIOS.md) | Online/offline, varios celulares, números de caja, permisos, fotos y copias de seguridad |
 | [04 · Plan de etapas](docs/04-PLAN-DE-ETAPAS.md) | Qué se hace en cada etapa y en qué estado está |
+| [05 · Identidad visual](docs/05-DISENO.md) | Colores, tipografías, íconos, piezas de pantalla, gráficos y capturas automáticas |
 
 ## Tecnología
 
@@ -47,6 +52,7 @@ Kotlin · Jetpack Compose (Material 3) · Hilt · Room (SQLite) · WorkManager �
 - **Automática:** cada cambio en `main` dispara GitHub Actions (`.github/workflows/android.yml`): compila, corre las pruebas y publica el APK en Releases.
 - **En una computadora:** `./gradlew assembleDebug` (requiere JDK 17 y Android SDK).
 - **Pruebas automáticas:** `./gradlew testDebugUnitTest` (reglas de negocio, dinero, copias de seguridad, PIN y permisos).
+- **Capturas de pantalla:** en las ramas de trabajo, un emulador recorre la app con datos de muestra y guarda una captura de cada pantalla.
 
 ## Estructura
 

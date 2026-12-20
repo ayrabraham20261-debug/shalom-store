@@ -77,11 +77,11 @@ app/src/main/java/com/shalomstore/app/
 │   └── reglas/               ← reglas del negocio en Kotlin puro, con pruebas automáticas
 ├── di/                       ← módulos de Hilt
 └── ui/
-    ├── RaizApp.kt            ← muestra la pantalla de PIN o la app, según quién la usa
-    ├── tema/                 ← colores y estilo SHALOM STORE
-    ├── navegacion/
-    ├── componentes/          ← piezas comunes (campos, diálogos, fotos, PIN)
-    └── inicio/ acceso/ clientes/ inventario/ live/ cobranzas/ finanzas/ usuarios/ ajustes/
+    ├── RaizApp.kt            ← bienvenida animada, pantalla de PIN o la app, según quién la usa
+    ├── tema/                 ← identidad visual: paleta negro y oro, tipografías, íconos propios, logo
+    ├── navegacion/           ← rutas, barra inferior propia y transiciones
+    ├── componentes/          ← piezas comunes (tarjetas, botones, gráficos, campos, diálogos, fotos)
+    └── bienvenida/ inicio/ acceso/ clientes/ inventario/ live/ cobranzas/ finanzas/ usuarios/ ajustes/
 ```
 
 ## 4. Módulos de la app

@@ -13,6 +13,7 @@ Cada etapa termina con: código revisado, pruebas automáticas, **APK generado p
 | 6 | Copias de seguridad y planillas | ✅ Lista |
 | 7 | Usuarios, PIN y permisos (en el celular) | ✅ Lista |
 | 8 | Cuentas y sincronización entre celulares (Firebase) | 🟡 Motor listo y probado · falta conectar Firebase |
+| D | Rediseño visual de lujo (negro, oro y champagne) | ✅ Listo · ver [05 · Identidad visual](05-DISENO.md) |
 | 9 | Pulido final y versión firmada | Pendiente (después de probar en celulares reales) |
 
 > El orden cambió respecto del plan original: primero se hizo todo lo que funciona en un solo celular
@@ -57,6 +58,20 @@ Cada etapa termina con: código revisado, pruebas automáticas, **APK generado p
 - Empleados con rol (Administrador/a, Encargado/a, Vendedor/a o Personalizado) y permisos sueltos.
 - Los permisos se aplican en las pantallas **y** al guardar (un botón oculto no alcanza para saltearlos).
 - Registro de cambios: quién anuló un pago, cambió un precio, ajustó stock, restauró una copia…
+
+## Rediseño visual (D) ✅
+Pedido: identidad de **lujo tecnológico y boutique internacional**, sin cambiar funciones ni arquitectura.
+- **D1 · Identidad y base:** paleta negro/oro/champagne siempre oscura, tipografías Italiana, Gloock y Outfit,
+  41 íconos propios, monograma (también ícono de la app y del arranque), bienvenida animada, barra inferior
+  propia, transiciones, pantalla de perfiles y PIN con teclado redondo.
+- **D2 · Inicio, clientes e inventario:** tablero con vendido hoy y tendencia de 7 días, tarjetas de clientes con
+  saldo, ficha con avance de pago, vidriera de prendas con fotos 4:5 y ficha con portada grande.
+- **D3 · Live, pagos y deudas:** estudio del live con pulso y reloj, pasos numerados y sugerencias con foto;
+  caja, pagos e historial con selector dorado; cobranzas con resumen y recordatorio por WhatsApp.
+- **D4 · Gastos, ganancias, usuarios y ajustes:** columnas de ventas por hora/día/mes, ganancia y barras por
+  categoría; menú Más, ajustes, equipo, registro en línea de tiempo, copias y formularios.
+- Consulta nueva de ventas por fecha (sin cambiar tablas: la base sigue en la versión 1) y reglas de agrupado con pruebas.
+- Capturas automáticas en un emulador de GitHub Actions con una tienda de muestra.
 
 ## Etapa 8 · Cuentas y sincronización entre celulares
 **Parte 1 · Motor de sincronización ✅** (no necesita Firebase)
