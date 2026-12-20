@@ -83,7 +83,8 @@ fun PuntoDeColor(nombre: String, modifier: Modifier = Modifier, tamano: Dp = 12.
             .size(tamano)
             .clip(CircleShape)
             .then(if (color != null) Modifier.background(color) else Modifier)
-            .border(1.dp, if (color != null) Paleta.Borde else Paleta.TextoTenue, CircleShape),
+            // Aro claro y fino: así también se ven los colores oscuros (negro, marino) sobre el fondo negro.
+            .border(1.dp, if (color != null) Paleta.Marfil.copy(alpha = 0.3f) else Paleta.TextoTenue, CircleShape),
     )
 }
 

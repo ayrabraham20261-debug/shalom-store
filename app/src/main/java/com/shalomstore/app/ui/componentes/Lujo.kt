@@ -628,7 +628,7 @@ fun ChipFiltro(
                     .size(12.dp)
                     .clip(CircleShape)
                     .background(punto)
-                    .border(1.dp, if (elegido) Paleta.SobreOro.copy(alpha = 0.5f) else Paleta.Borde, CircleShape),
+                    .border(1.dp, if (elegido) Paleta.SobreOro.copy(alpha = 0.5f) else Paleta.Marfil.copy(alpha = 0.3f), CircleShape),
             )
             Spacer(Modifier.width(7.dp))
         } else if (icono != null) {
