@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import kotlinx.coroutines.runBlocking
@@ -37,6 +38,10 @@ class CapturasTest {
 
     @Test
     fun recorrerLaApp() {
+        // La app tiene animaciones que no paran (el pulso del live, el reloj): no se espera a que "quede quieta".
+        Configurator.getInstance()
+            .setWaitForIdleTimeout(300)
+            .setActionAcknowledgmentTimeout(300)
         val app = instrumentacion.targetContext.applicationContext as Application
         runBlocking { DatosDeMuestra.cargar(instrumentacion.context, app) }
 
@@ -130,7 +135,6 @@ class CapturasTest {
     private fun tocar(selector: BySelector) {
         esperar(selector, 8_000)
         dispositivo.findObject(selector).click()
-        dispositivo.waitForIdle(2_000)
         Thread.sleep(600)
     }
 

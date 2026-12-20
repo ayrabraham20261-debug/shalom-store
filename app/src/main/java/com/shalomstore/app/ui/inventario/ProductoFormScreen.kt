@@ -11,12 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,10 +42,13 @@ import com.shalomstore.app.domain.reglas.ReglasInventario
 import com.shalomstore.app.domain.repositorio.FotosRepositorio
 import com.shalomstore.app.domain.repositorio.InventarioRepositorio
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
+import com.shalomstore.app.ui.componentes.BotonContorno
+import com.shalomstore.app.ui.componentes.BotonDorado
 import com.shalomstore.app.ui.componentes.BotonesFoto
 import com.shalomstore.app.ui.componentes.CampoDinero
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
+import com.shalomstore.app.ui.componentes.ChipFiltro
 import com.shalomstore.app.ui.componentes.DialogoTexto
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.FotoCuadrada
@@ -57,6 +57,7 @@ import com.shalomstore.app.ui.componentes.SelectorOpciones
 import com.shalomstore.app.ui.componentes.TituloSeccion
 import com.shalomstore.app.ui.componentes.ViewModelBase
 import com.shalomstore.app.ui.navegacion.RutaProductoForm
+import com.shalomstore.app.ui.tema.IconosShalom
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -313,7 +314,7 @@ fun ProductoFormScreen(
                     modifier = Modifier.weight(1f),
                     textoVacio = "Sin categoría",
                 )
-                OutlinedButton(onClick = { nuevaCategoria = true }) { Text("Nueva") }
+                BotonContorno(texto = "Nueva", alTocar = { nuevaCategoria = true }, icono = IconosShalom.Agregar)
             }
             CampoDinero(
                 valor = estado.precio,
@@ -332,13 +333,13 @@ fun ProductoFormScreen(
             }
 
             TituloSeccion("Talles")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 (ReglasInventario.TALLES_SUGERIDOS + estado.talles.filterNot { ReglasInventario.TALLES_SUGERIDOS.contiene(it) })
                     .forEach { talle ->
-                        FilterChip(
-                            selected = estado.talles.contiene(talle),
-                            onClick = { viewModel.alternarTalle(talle) },
-                            label = { Text(talle) },
+                        ChipFiltro(
+                            texto = talle,
+                            elegido = estado.talles.contiene(talle),
+                            alTocar = { viewModel.alternarTalle(talle) },
                         )
                     }
             }
@@ -354,13 +355,13 @@ fun ProductoFormScreen(
             }
 
             TituloSeccion("Colores")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 (ReglasInventario.COLORES_SUGERIDOS + estado.colores.filterNot { ReglasInventario.COLORES_SUGERIDOS.contiene(it) })
                     .forEach { color ->
-                        FilterChip(
-                            selected = estado.colores.contiene(color),
-                            onClick = { viewModel.alternarColor(color) },
-                            label = { Text(color) },
+                        ChipFiltro(
+                            texto = color,
+                            elegido = estado.colores.contiene(color),
+                            alTocar = { viewModel.alternarColor(color) },
                         )
                     }
             }
@@ -387,9 +388,13 @@ fun ProductoFormScreen(
                 etiqueta = "Descripción (opcional)",
                 unaLinea = false,
             )
-            Button(onClick = viewModel::guardar, enabled = !estado.guardando, modifier = Modifier.fillMaxWidth()) {
-                Text(if (estado.guardando) "Guardando…" else "Guardar prenda")
-            }
+            BotonDorado(
+                texto = if (estado.guardando) "Guardando…" else "Guardar prenda",
+                alTocar = viewModel::guardar,
+                habilitado = !estado.guardando,
+                icono = IconosShalom.Check,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 

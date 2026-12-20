@@ -50,6 +50,9 @@ object IconosShalom {
     val Telefono: ImageVector by lazy { icono("telefono", "M8.1 4.5 5.6 5.4 c-0.8 0.3 -1.2 1.2 -1 2 1.6 6 6 10.4 12 12 0.8 0.2 1.7 -0.2 2 -1 l0.9 -2.5 a1.2 1.2 0 0 0 -0.6 -1.5 l-2.8 -1.2 a1.2 1.2 0 0 0 -1.4 0.3 l-1 1.2 a10 10 0 0 1 -4.3 -4.3 l1.2 -1 a1.2 1.2 0 0 0 0.3 -1.4 L9.6 5.1 a1.2 1.2 0 0 0 -1.5 -0.6 z") }
     val Compartir: ImageVector by lazy { icono("compartir", "M17.5 8.2 a2.6 2.6 0 1 0 0 -5.2 2.6 2.6 0 0 0 0 5.2 zM6.5 14.6 a2.6 2.6 0 1 0 0 -5.2 2.6 2.6 0 0 0 0 5.2 zM17.5 21 a2.6 2.6 0 1 0 0 -5.2 2.6 2.6 0 0 0 0 5.2 zM8.8 10.7 l6.4 -3.4 M8.8 13.3 l6.4 3.4") }
     val Reloj: ImageVector by lazy { icono("reloj", "M12 20.5 a8.5 8.5 0 1 0 0 -17 8.5 8.5 0 0 0 0 17 zM12 7.5 V12 l3 2") }
+    val Opciones: ImageVector by lazy { icono("opciones", "M12 6.4 a1.15 1.15 0 1 0 0 -2.3 1.15 1.15 0 0 0 0 2.3 zM12 13.15 a1.15 1.15 0 1 0 0 -2.3 1.15 1.15 0 0 0 0 2.3 zM12 19.9 a1.15 1.15 0 1 0 0 -2.3 1.15 1.15 0 0 0 0 2.3 z") }
+    val Abajo: ImageVector by lazy { icono("abajo", "M5.2 9.2 12 16 l6.8 -6.8") }
+    val Imagen: ImageVector by lazy { icono("imagen", "M5.5 4.5 h13 a1.5 1.5 0 0 1 1.5 1.5 v12 a1.5 1.5 0 0 1 -1.5 1.5 h-13 A1.5 1.5 0 0 1 4 18 V6 a1.5 1.5 0 0 1 1.5 -1.5 zM4 16 l4.5 -4.5 3.5 3.5 2.5 -2.5 L20 18 M15.5 9.6 a1.6 1.6 0 1 0 0 -3.2 1.6 1.6 0 0 0 0 3.2 z") }
     val Ojo: ImageVector by lazy { icono("ojo", "M2.8 12 S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12 zM12 14.8 a2.8 2.8 0 1 0 0 -5.6 2.8 2.8 0 0 0 0 5.6 z") }
 
     private fun icono(nombre: String, trazos: String): ImageVector = ImageVector.Builder(

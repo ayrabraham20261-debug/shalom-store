@@ -28,10 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,12 +36,10 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -65,7 +59,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -91,6 +84,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PantallaPrincipal(
     titulo: String,
+    sobretitulo: String = "Shalom Store",
     acciones: @Composable RowScope.() -> Unit = {},
     botonFlotante: @Composable () -> Unit = {},
     snackbar: SnackbarHostState? = null,
@@ -107,7 +101,7 @@ fun PantallaPrincipal(
                         .padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 40.dp)) {
-                        Rotulo("Shalom Store", color = Paleta.Oro)
+                        Rotulo(sobretitulo, color = Paleta.Oro)
                         Spacer(Modifier.weight(1f))
                         Row(verticalAlignment = Alignment.CenterVertically, content = acciones)
                     }
@@ -378,7 +372,7 @@ fun <T> SelectorOpciones(
             onValueChange = {},
             readOnly = true,
             label = { Text(etiqueta) },
-            trailingIcon = { Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null) },
+            trailingIcon = { Icon(imageVector = IconosShalom.Abajo, contentDescription = null, tint = Paleta.Oro) },
             modifier = Modifier.fillMaxWidth(),
         )
         // Capa transparente arriba del campo: al tocarla se abre el menú.
@@ -564,6 +558,35 @@ fun FotoCuadrada(ruta: String?, texto: String, modifier: Modifier = Modifier, ta
     }
 }
 
+/**
+ * Foto de prenda que ocupa todo el lugar que le den (por ejemplo, una tarjeta 4:5 de la grilla).
+ * Sin foto: degradado oscuro con una percha dorada y el código.
+ */
+@Composable
+fun FotoPrenda(ruta: String?, codigo: String, modifier: Modifier = Modifier, ladoPx: Int = 540) {
+    val imagen = rememberImagen(ruta, ladoPx)
+    Box(
+        modifier = modifier.background(Brush.linearGradient(listOf(Paleta.SuperficieMasAlta, Paleta.Negro))),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (imagen != null) {
+            Image(bitmap = imagen, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                IconoDorado(IconosShalom.Percha, tamano = 44.dp)
+                if (codigo.isNotBlank()) {
+                    Text(
+                        text = codigo.take(10).uppercase(),
+                        style = Estilos.rotulo,
+                        color = Paleta.TextoTenue,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Botones "Galería" y "Cámara". Devuelve la foto elegida como uri de texto. */
 @Composable
 fun BotonesFoto(
@@ -579,15 +602,21 @@ fun BotonesFoto(
         val destino = destinoCamara
         if (sacada && destino != null) alElegirFoto(destino)
     }
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = {
-            galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }) { Text("Galería") }
-        OutlinedButton(onClick = {
-            val destino = crearDestinoCamara()
-            destinoCamara = destino
-            camara.launch(Uri.parse(destino))
-        }) { Text("Cámara") }
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        BotonContorno(
+            texto = "Galería",
+            icono = IconosShalom.Imagen,
+            alTocar = { galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        )
+        BotonContorno(
+            texto = "Cámara",
+            icono = IconosShalom.Camara,
+            alTocar = {
+                val destino = crearDestinoCamara()
+                destinoCamara = destino
+                camara.launch(Uri.parse(destino))
+            },
+        )
     }
 }
 

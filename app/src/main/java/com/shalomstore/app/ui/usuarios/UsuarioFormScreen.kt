@@ -2,15 +2,13 @@ package com.shalomstore.app.ui.usuarios
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -33,15 +31,19 @@ import com.shalomstore.app.domain.modelo.DatosUsuario
 import com.shalomstore.app.domain.reglas.ReglasUsuarios
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.domain.repositorio.UsuariosRepositorio
+import com.shalomstore.app.ui.componentes.BotonDorado
 import com.shalomstore.app.ui.componentes.CampoPin
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.PantallaInterna
 import com.shalomstore.app.ui.componentes.SelectorOpciones
+import com.shalomstore.app.ui.componentes.Separador
+import com.shalomstore.app.ui.componentes.TarjetaShalom
 import com.shalomstore.app.ui.componentes.TituloSeccion
 import com.shalomstore.app.ui.componentes.ViewModelBase
 import com.shalomstore.app.ui.navegacion.RutaUsuarioForm
+import com.shalomstore.app.ui.tema.IconosShalom
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -171,10 +173,10 @@ fun UsuarioFormScreen(alVolver: () -> Unit, viewModel: UsuarioFormViewModel = hi
             )
 
             TituloSeccion("Permisos")
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+            TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(vertical = 6.dp)) {
+                Column {
                     Permiso.entries.forEachIndexed { indice, permiso ->
-                        if (indice > 0) HorizontalDivider()
+                        if (indice > 0) Separador(Modifier.padding(horizontal = 16.dp))
                         Row(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -213,9 +215,12 @@ fun UsuarioFormScreen(alVolver: () -> Unit, viewModel: UsuarioFormViewModel = hi
                 }
             }
 
-            Button(onClick = viewModel::guardar, modifier = Modifier.fillMaxWidth()) {
-                Text(if (esNuevo) "Agregar empleado" else "Guardar cambios")
-            }
+            BotonDorado(
+                texto = if (esNuevo) "Agregar empleado" else "Guardar cambios",
+                alTocar = viewModel::guardar,
+                icono = IconosShalom.Check,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

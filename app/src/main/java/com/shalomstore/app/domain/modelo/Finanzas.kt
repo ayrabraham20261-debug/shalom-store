@@ -54,3 +54,12 @@ data class VarianteStockBajo(
     val color: String,
     val stock: Int,
 )
+
+/** Una venta con su fecha, para armar gráficos. Monto en centavos. */
+data class VentaFechada(val fecha: Long, val monto: Long, val prendas: Int)
+
+/** Cada cuánto se agrupan las ventas en un gráfico. */
+enum class EscalaGrafico { HORA, DIA, MES }
+
+/** Un punto del gráfico de ventas: desde [inicio] (inclusive), en centavos. */
+data class PuntoVentas(val inicio: Long, val total: Long, val prendas: Int)

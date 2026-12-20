@@ -3,25 +3,21 @@ package com.shalomstore.app.ui.clientes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,9 +28,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,14 +56,28 @@ import com.shalomstore.app.domain.reglas.ReglasVentas
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.domain.repositorio.TiendaRepositorio
 import com.shalomstore.app.domain.repositorio.VentasRepositorio
+import com.shalomstore.app.ui.componentes.BotonContorno
+import com.shalomstore.app.ui.componentes.BotonDorado
+import com.shalomstore.app.ui.componentes.BotonRedondo
 import com.shalomstore.app.ui.componentes.CampoDinero
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.DialogoTexto
 import com.shalomstore.app.ui.componentes.EstadoVacio
+import com.shalomstore.app.ui.componentes.FilaDato
+import com.shalomstore.app.ui.componentes.IconoEnCirculo
+import com.shalomstore.app.ui.componentes.Pildora
+import com.shalomstore.app.ui.componentes.Rotulo
 import com.shalomstore.app.ui.componentes.SelectorOpciones
+import com.shalomstore.app.ui.componentes.SelectorSegmentos
+import com.shalomstore.app.ui.componentes.Separador
+import com.shalomstore.app.ui.componentes.TarjetaShalom
+import com.shalomstore.app.ui.componentes.TextoDorado
 import com.shalomstore.app.ui.componentes.ViewModelBase
 import com.shalomstore.app.ui.componentes.abrirWhatsApp
 import com.shalomstore.app.ui.navegacion.RutaClienteDetalle
+import com.shalomstore.app.ui.tema.Estilos
+import com.shalomstore.app.ui.tema.IconosShalom
+import com.shalomstore.app.ui.tema.Paleta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -173,22 +185,24 @@ fun CuentaCliente(cliente: ClienteDetalle, saldo: SaldoCliente, viewModel: Cuent
     val apartadas = items.filter { it.estado == EstadoItem.APARTADO }
     val seleccionValida = seleccion.filter { id -> apartadas.any { it.id == id } }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (viewModel.puedeCobrar) {
-                Button(onClick = { dialogoPago = true }, modifier = Modifier.weight(1f)) { Text("Registrar pago") }
+                BotonDorado(texto = "Cobrar", alTocar = { dialogoPago = true }, icono = IconosShalom.Billetera, modifier = Modifier.weight(1f))
             }
-            OutlinedButton(
-                onClick = { viewModel.enviarResumen(cliente, saldo) { telefono, texto -> abrirWhatsApp(contexto, telefono, texto) } },
+            BotonContorno(
+                texto = "WhatsApp",
+                alTocar = { viewModel.enviarResumen(cliente, saldo) { telefono, texto -> abrirWhatsApp(contexto, telefono, texto) } },
+                icono = IconosShalom.Mensaje,
                 modifier = Modifier.weight(1f),
-            ) { Text("Resumen por WhatsApp") }
+            )
         }
 
-        TabRow(selectedTabIndex = pestana) {
-            Tab(selected = pestana == 0, onClick = { pestana = 0 }, text = { Text("Caja (${apartadas.sumOf { it.cantidad }})") })
-            Tab(selected = pestana == 1, onClick = { pestana = 1 }, text = { Text("Pagos") })
-            Tab(selected = pestana == 2, onClick = { pestana = 2 }, text = { Text("Historial") })
-        }
+        SelectorSegmentos(
+            opciones = listOf("Caja (${apartadas.sumOf { it.cantidad }})", "Pagos", "Historial"),
+            elegido = pestana,
+            alElegir = { pestana = it },
+        )
 
         when (pestana) {
             0 -> PestanaCaja(
@@ -283,102 +297,146 @@ private fun PestanaCaja(
     alEntregar: (() -> Unit)?,
 ) {
     if (apartadas.isEmpty()) {
-        EstadoVacio(titulo = "La caja está vacía", texto = "Las prendas que se aparten en el Modo Live aparecen acá.")
+        EstadoVacio(titulo = "La caja está vacía", texto = "Las prendas que se aparten en el Modo Live aparecen acá.", icono = IconosShalom.Caja)
         return
     }
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(vertical = 4.dp)) {
-            if (alEntregar != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = alSeleccionarTodo)
-                        .padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = seleccion.size == apartadas.size, onCheckedChange = { alSeleccionarTodo() })
-                    Text("Seleccionar todas", style = MaterialTheme.typography.labelLarge)
-                }
-                HorizontalDivider()
+    TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(vertical = 8.dp, horizontal = 6.dp)) {
+        if (alEntregar != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(onClick = alSeleccionarTodo)
+                    .padding(end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = seleccion.size == apartadas.size, onCheckedChange = { alSeleccionarTodo() }, colors = coloresCasilla())
+                Rotulo("Seleccionar todas", color = Paleta.OroClaro)
             }
-            apartadas.forEach { item ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (alEntregar != null) {
-                        Checkbox(checked = item.id in seleccion, onCheckedChange = { alAlternar(item.id) })
-                    }
-                    Column(modifier = Modifier.weight(1f).padding(start = if (alEntregar == null) 12.dp else 0.dp)) {
-                        Text(
-                            text = (if (item.cantidad > 1) "${item.cantidad} × " else "") + item.descripcion,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(
-                            text = listOfNotNull(Fechas.fecha(item.fechaApartado), item.transmisionTitulo).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Text(Dinero.formatear(item.total()), fontWeight = FontWeight.Bold)
-                    if (alCancelar != null) {
-                        IconButton(onClick = { alCancelar(item) }) {
-                            Icon(imageVector = Icons.Filled.Close, contentDescription = "Cancelar apartado")
-                        }
-                    }
+            Separador(Modifier.padding(horizontal = 10.dp))
+        }
+        apartadas.forEachIndexed { indice, item ->
+            if (indice > 0) Separador(Modifier.padding(horizontal = 10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (alEntregar != null) {
+                    Checkbox(checked = item.id in seleccion, onCheckedChange = { alAlternar(item.id) }, colors = coloresCasilla())
+                } else {
+                    Spacer(Modifier.width(12.dp))
                 }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = (if (item.cantidad > 1) "${item.cantidad} × " else "") + item.descripcion,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Paleta.Marfil,
+                    )
+                    Text(
+                        text = listOfNotNull(Fechas.fecha(item.fechaApartado), item.transmisionTitulo).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Paleta.TextoTenue,
+                    )
+                }
+                Text(Dinero.formatear(item.total()), style = Estilos.cifraChica.copy(fontSize = 15.sp), color = Paleta.Champagne)
+                if (alCancelar != null) {
+                    Spacer(Modifier.width(6.dp))
+                    BotonRedondo(icono = IconosShalom.Cerrar, descripcion = "Cancelar apartado", alTocar = { alCancelar(item) }, tamano = 34.dp)
+                }
+                Spacer(Modifier.width(6.dp))
             }
         }
     }
-    Text(
-        text = "Total en la caja: ${Dinero.formatear(apartadas.sumOf { it.total() })}",
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+        Rotulo("Total en la caja", modifier = Modifier.weight(1f))
+        TextoDorado(texto = Dinero.formatear(apartadas.sumOf { it.total() }), estilo = Estilos.cifra)
+    }
     if (alEntregar != null) {
-        Button(onClick = alEntregar, enabled = seleccion.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-            Text(if (seleccion.isEmpty()) "Elegí las prendas a entregar" else "Entregar / enviar ${seleccion.size} prendas")
-        }
+        BotonDorado(
+            texto = if (seleccion.isEmpty()) "Elegí las prendas a entregar" else "Entregar o enviar ${seleccion.size}",
+            alTocar = alEntregar,
+            icono = IconosShalom.Paquete,
+            habilitado = seleccion.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
 @Composable
+private fun coloresCasilla() = CheckboxDefaults.colors(
+    checkedColor = Paleta.Oro,
+    uncheckedColor = Paleta.TextoTenue,
+    checkmarkColor = Paleta.SobreOro,
+)
+
+/** Pagos como una línea de tiempo: verde si entra plata, coral si se devolvió, tachado si se anuló. */
+@Composable
 private fun PestanaPagos(pagos: List<PagoVista>, alAnular: ((PagoVista) -> Unit)?) {
     if (pagos.isEmpty()) {
-        EstadoVacio(titulo = "Sin pagos", texto = "Los pagos y señas que registres aparecen acá.")
+        EstadoVacio(titulo = "Sin pagos", texto = "Los pagos y señas que registres aparecen acá.", icono = IconosShalom.Monedas)
         return
     }
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(vertical = 4.dp)) {
-            pagos.forEachIndexed { indice, pago ->
-                if (indice > 0) HorizontalDivider()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "${pago.tipo.etiqueta} · ${pago.metodo.etiqueta}" + if (pago.anulado) " · ANULADO" else "",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (pago.anulado) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = listOfNotNull(Fechas.fechaHora(pago.fecha), pago.referencia, pago.nota, pago.motivoAnulacion).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+    TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(vertical = 8.dp, horizontal = 14.dp)) {
+        pagos.forEachIndexed { indice, pago ->
+            if (indice > 0) Separador()
+            val reintegro = pago.tipo == TipoPago.REINTEGRO
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconoEnCirculo(
+                    icono = if (reintegro) IconosShalom.Salir else IconosShalom.Monedas,
+                    tamano = 38.dp,
+                    color = when {
+                        pago.anulado -> Paleta.TextoTenue
+                        reintegro -> Paleta.Coral
+                        else -> Paleta.Jade
+                    },
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = (if (pago.tipo == TipoPago.REINTEGRO) "−" else "") + Dinero.formatear(pago.monto),
-                        fontWeight = FontWeight.Bold,
-                        color = if (pago.anulado) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                        text = "${pago.tipo.etiqueta} · ${pago.metodo.etiqueta}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (pago.anulado) Paleta.TextoTenue else Paleta.Marfil,
+                    )
+                    Text(
+                        text = listOfNotNull(Fechas.fechaHora(pago.fecha), pago.referencia, pago.nota, pago.motivoAnulacion).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Paleta.TextoTenue,
+                    )
+                    if (pago.anulado) {
+                        Spacer(Modifier.height(4.dp))
+                        Pildora(texto = "Anulado", color = Paleta.Coral)
+                    }
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = (if (reintegro) "−" else "") + Dinero.formatear(pago.monto),
+                        style = Estilos.cifraChica.copy(
+                            fontSize = 15.sp,
+                            textDecoration = if (pago.anulado) TextDecoration.LineThrough else TextDecoration.None,
+                        ),
+                        color = when {
+                            pago.anulado -> Paleta.TextoTenue
+                            reintegro -> Paleta.Coral
+                            else -> Paleta.Jade
+                        },
                     )
                     if (alAnular != null && !pago.anulado) {
-                        TextButton(onClick = { alAnular(pago) }) { Text("Anular") }
+                        Text(
+                            text = "ANULAR",
+                            style = Estilos.rotulo.copy(fontSize = 10.sp),
+                            color = Paleta.OroClaro,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { alAnular(pago) }
+                                .padding(horizontal = 6.dp, vertical = 6.dp),
+                        )
                     }
                 }
             }
@@ -394,55 +452,68 @@ private fun PestanaHistorial(
     alDevolver: ((ItemCajaVista) -> Unit)?,
 ) {
     if (items.isEmpty() && entregas.isEmpty()) {
-        EstadoVacio(titulo = "Sin historial todavía", texto = "Acá aparecen las entregas, envíos, cancelaciones y devoluciones.")
+        EstadoVacio(titulo = "Sin historial todavía", texto = "Acá aparecen las entregas, envíos, cancelaciones y devoluciones.", icono = IconosShalom.Reloj)
         return
     }
     entregas.forEach { entrega ->
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "${entrega.tipo.etiqueta} · ${entrega.estado.etiqueta}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(Fechas.fecha(entrega.fecha), style = MaterialTheme.typography.bodySmall)
+        TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoEnCirculo(IconosShalom.Paquete, tamano = 38.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(entrega.tipo.etiqueta, style = MaterialTheme.typography.titleMedium, color = Paleta.Marfil)
+                    Text(Fechas.fecha(entrega.fecha), style = MaterialTheme.typography.bodySmall, color = Paleta.TextoTenue)
                 }
-                Text("${entrega.prendas} prendas · ${Dinero.formatear(entrega.totalPrendas)}", style = MaterialTheme.typography.bodyMedium)
-                if (entrega.costoEnvio > 0) Text("Envío: ${Dinero.formatear(entrega.costoEnvio)}", style = MaterialTheme.typography.bodySmall)
-                val seguimiento = listOfNotNull(entrega.empresa, entrega.codigoSeguimiento, entrega.direccion).joinToString(" · ")
-                if (seguimiento.isNotEmpty()) Text(seguimiento, style = MaterialTheme.typography.bodySmall)
-                entrega.nota?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                if (entrega.estado == EstadoEntrega.DESPACHADA) {
-                    TextButton(onClick = { alMarcarEntregada(entrega.id) }) { Text("Marcar como recibido") }
-                }
+                Pildora(
+                    texto = entrega.estado.etiqueta,
+                    color = if (entrega.estado == EstadoEntrega.DESPACHADA) Paleta.Ambar else Paleta.Jade,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            FilaDato("Prendas", "${entrega.prendas} · ${Dinero.formatear(entrega.totalPrendas)}")
+            if (entrega.costoEnvio > 0) FilaDato("Envío", Dinero.formatear(entrega.costoEnvio))
+            val seguimiento = listOfNotNull(entrega.empresa, entrega.codigoSeguimiento, entrega.direccion).joinToString(" · ")
+            if (seguimiento.isNotEmpty()) {
+                Text(seguimiento, style = MaterialTheme.typography.bodySmall, color = Paleta.TextoSecundario)
+            }
+            entrega.nota?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Paleta.TextoSecundario) }
+            if (entrega.estado == EstadoEntrega.DESPACHADA) {
+                Spacer(Modifier.height(10.dp))
+                BotonContorno(texto = "Marcar como recibido", alTocar = { alMarcarEntregada(entrega.id) }, icono = IconosShalom.Check)
             }
         }
     }
     if (items.isNotEmpty()) {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                items.forEachIndexed { indice, item ->
-                    if (indice > 0) HorizontalDivider()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(item.descripcion, style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                text = listOfNotNull(item.estado.etiqueta, item.fechaCierre?.let(Fechas::fecha), item.motivo).joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (item.estado == EstadoItem.ENTREGADO) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                            )
-                        }
-                        Text(Dinero.formatear(item.total()))
-                        if (alDevolver != null && item.estado == EstadoItem.ENTREGADO) {
-                            TextButton(onClick = { alDevolver(item) }) { Text("Devolución") }
-                        }
+        TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(vertical = 8.dp, horizontal = 14.dp)) {
+            items.forEachIndexed { indice, item ->
+                if (indice > 0) Separador()
+                val entregado = item.estado == EstadoItem.ENTREGADO
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(item.descripcion, style = MaterialTheme.typography.bodyMedium, color = Paleta.Marfil)
+                        Text(
+                            text = listOfNotNull(item.estado.etiqueta, item.fechaCierre?.let(Fechas::fecha), item.motivo).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (entregado) Paleta.Jade else Paleta.Coral,
+                        )
+                    }
+                    Text(Dinero.formatear(item.total()), style = Estilos.cifraChica.copy(fontSize = 15.sp), color = Paleta.Champagne)
+                    if (alDevolver != null && entregado) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "DEVOLUCIÓN",
+                            style = Estilos.rotulo.copy(fontSize = 10.sp),
+                            color = Paleta.OroClaro,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { alDevolver(item) }
+                                .padding(horizontal = 6.dp, vertical = 6.dp),
+                        )
                     }
                 }
             }

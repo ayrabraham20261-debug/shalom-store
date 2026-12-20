@@ -1,45 +1,46 @@
 package com.shalomstore.app.domain.repositorio
 
-import com.shalomstore.app.domain.modelo.Usuario
-import com.shalomstore.app.domain.modelo.RegistroCambio
-import com.shalomstore.app.domain.modelo.EstadoAcceso
-import com.shalomstore.app.domain.modelo.DatosUsuario
 import com.shalomstore.app.core.modelo.EstadoCliente
 import com.shalomstore.app.core.modelo.MetodoPago
+import com.shalomstore.app.core.modelo.TipoFoto
 import com.shalomstore.app.core.modelo.TipoPago
 import com.shalomstore.app.domain.modelo.CajaAbierta
-import com.shalomstore.app.domain.modelo.CopiaInfo
-import com.shalomstore.app.domain.modelo.Planilla
-import com.shalomstore.app.domain.modelo.ResumenCopia
-import com.shalomstore.app.domain.modelo.DatosEntrega
-import com.shalomstore.app.domain.modelo.DatosGasto
-import com.shalomstore.app.domain.modelo.GastoPorCategoria
-import com.shalomstore.app.domain.modelo.GastoVista
-import com.shalomstore.app.domain.modelo.ProductoVendido
-import com.shalomstore.app.domain.modelo.ResumenPeriodo
-import com.shalomstore.app.domain.modelo.VarianteStockBajo
-import com.shalomstore.app.domain.modelo.Deudor
-import com.shalomstore.app.domain.modelo.EntregaVista
-import com.shalomstore.app.domain.modelo.ItemCajaVista
-import com.shalomstore.app.domain.modelo.PagoVista
-import com.shalomstore.app.domain.modelo.SolicitudApartado
-import com.shalomstore.app.domain.modelo.TransmisionResumen
-import com.shalomstore.app.core.modelo.TipoFoto
 import com.shalomstore.app.domain.modelo.Categoria
 import com.shalomstore.app.domain.modelo.ClienteCreado
-import com.shalomstore.app.domain.modelo.CostoProducto
-import com.shalomstore.app.domain.modelo.DatosProducto
-import com.shalomstore.app.domain.modelo.LineaIngreso
-import com.shalomstore.app.domain.modelo.MovimientoVista
-import com.shalomstore.app.domain.modelo.ProductoDetalle
-import com.shalomstore.app.domain.modelo.ProductoResumen
-import com.shalomstore.app.domain.modelo.VarianteConStock
 import com.shalomstore.app.domain.modelo.ClienteDetalle
 import com.shalomstore.app.domain.modelo.ClienteResumen
 import com.shalomstore.app.domain.modelo.ConfigTienda
+import com.shalomstore.app.domain.modelo.CopiaInfo
+import com.shalomstore.app.domain.modelo.CostoProducto
 import com.shalomstore.app.domain.modelo.DatosCliente
+import com.shalomstore.app.domain.modelo.DatosEntrega
+import com.shalomstore.app.domain.modelo.DatosGasto
+import com.shalomstore.app.domain.modelo.DatosProducto
+import com.shalomstore.app.domain.modelo.DatosUsuario
+import com.shalomstore.app.domain.modelo.Deudor
+import com.shalomstore.app.domain.modelo.EntregaVista
+import com.shalomstore.app.domain.modelo.EstadoAcceso
+import com.shalomstore.app.domain.modelo.GastoPorCategoria
+import com.shalomstore.app.domain.modelo.GastoVista
+import com.shalomstore.app.domain.modelo.ItemCajaVista
+import com.shalomstore.app.domain.modelo.LineaIngreso
+import com.shalomstore.app.domain.modelo.MovimientoVista
+import com.shalomstore.app.domain.modelo.PagoVista
+import com.shalomstore.app.domain.modelo.Planilla
+import com.shalomstore.app.domain.modelo.ProductoDetalle
+import com.shalomstore.app.domain.modelo.ProductoResumen
+import com.shalomstore.app.domain.modelo.ProductoVendido
+import com.shalomstore.app.domain.modelo.RegistroCambio
+import com.shalomstore.app.domain.modelo.ResumenCopia
+import com.shalomstore.app.domain.modelo.ResumenPeriodo
 import com.shalomstore.app.domain.modelo.SaldoCliente
 import com.shalomstore.app.domain.modelo.Sesion
+import com.shalomstore.app.domain.modelo.SolicitudApartado
+import com.shalomstore.app.domain.modelo.TransmisionResumen
+import com.shalomstore.app.domain.modelo.Usuario
+import com.shalomstore.app.domain.modelo.VarianteConStock
+import com.shalomstore.app.domain.modelo.VarianteStockBajo
+import com.shalomstore.app.domain.modelo.VentaFechada
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -166,6 +167,7 @@ interface FinanzasRepositorio {
     suspend fun guardarGasto(id: String?, datos: DatosGasto)
     suspend fun borrarGasto(id: String)
     fun observarResumen(desde: Long, hasta: Long): Flow<ResumenPeriodo>
+    fun observarVentasFechadas(desde: Long, hasta: Long): Flow<List<VentaFechada>>
     fun observarTopProductos(desde: Long, hasta: Long): Flow<List<ProductoVendido>>
     fun observarGastosPorCategoria(desde: Long, hasta: Long): Flow<List<GastoPorCategoria>>
     fun observarLives(desde: Long, hasta: Long): Flow<List<TransmisionResumen>>

@@ -1,46 +1,61 @@
 package com.shalomstore.app.ui.inicio
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.core.util.Fechas
+import com.shalomstore.app.ui.componentes.AtajoRedondo
+import com.shalomstore.app.ui.componentes.BotonContorno
+import com.shalomstore.app.ui.componentes.BotonDorado
 import com.shalomstore.app.ui.componentes.CargandoCentro
+import com.shalomstore.app.ui.componentes.CifraAnimada
+import com.shalomstore.app.ui.componentes.IconoEnCirculo
+import com.shalomstore.app.ui.componentes.LineaTendencia
 import com.shalomstore.app.ui.componentes.PantallaPrincipal
+import com.shalomstore.app.ui.componentes.PulsoEnVivo
+import com.shalomstore.app.ui.componentes.Rotulo
+import com.shalomstore.app.ui.componentes.TarjetaIndicador
+import com.shalomstore.app.ui.componentes.TarjetaShalom
 import com.shalomstore.app.ui.componentes.TituloSeccion
+import com.shalomstore.app.ui.componentes.aparecer
+import com.shalomstore.app.ui.tema.Estilos
+import com.shalomstore.app.ui.tema.IconosShalom
+import com.shalomstore.app.ui.tema.Paleta
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-private data class Indicador(val titulo: String, val valor: String, val icono: ImageVector, val alTocar: (() -> Unit)? = null)
+private val formatoDiaLargo = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.forLanguageTag("es-AR"))
 
+private fun saludo(hora: Int): String = when (hora) {
+    in 5..11 -> "Buen día"
+    in 12..19 -> "Buenas tardes"
+    else -> "Buenas noches"
+}
+
+/** Tablero de inicio: lo vendido hoy con la tendencia de la semana, el live y el estado de la tienda. */
 @Composable
 fun InicioScreen(
     alIrAlLive: () -> Unit,
@@ -51,61 +66,106 @@ fun InicioScreen(
     viewModel: InicioViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val ahora = LocalDateTime.now()
+    val titulo = if (viewModel.nombreUsuario.isNotEmpty()) "Hola, ${viewModel.nombreUsuario}" else saludo(ahora.hour)
 
-    PantallaPrincipal(titulo = estado.nombreTienda) { relleno ->
+    PantallaPrincipal(titulo = titulo, sobretitulo = ahora.format(formatoDiaLargo)) { relleno ->
         if (estado.cargando) {
             CargandoCentro(Modifier.padding(relleno))
             return@PantallaPrincipal
         }
         val resumen = estado.resumen
+        val irACobranzas = alIrACobranzas.takeIf { viewModel.verCobranzas }
         LazyColumn(
             modifier = Modifier
                 .padding(relleno)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            if (viewModel.nombreUsuario.isNotEmpty()) {
-                item {
-                    Text(
-                        "Hola, ${viewModel.nombreUsuario}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            item { TarjetaLive(estado, alIrAlLive) }
             if (viewModel.verNumeros) {
-                item { TituloSeccion("Hoy") }
-                item {
-                    FilaIndicadores(
-                        Indicador("Vendido hoy", Dinero.formatear(estado.hoy.ventas), Icons.Filled.Star, alIrAReportes),
-                        Indicador("Cobrado hoy", Dinero.formatear(estado.hoy.cobrado), Icons.Filled.CheckCircle, alIrAReportes),
+                item { TarjetaVentasHoy(estado, alIrAReportes, Modifier.aparecer(0)) }
+            }
+            item { TarjetaLive(estado, viewModel.verNumeros, alIrAlLive, Modifier.aparecer(1)) }
+            if (estado.stockBajo > 0) {
+                item { AvisoStockBajo(estado.stockBajo, alIrAInventario, Modifier.aparecer(2)) }
+            }
+            item { TituloSeccion("La tienda", Modifier.aparecer(2)) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.aparecer(3)) {
+                    TarjetaIndicador(
+                        titulo = "Cajas abiertas",
+                        valor = resumen.cajasAbiertas.toString(),
+                        icono = IconosShalom.Caja,
+                        detalle = "${resumen.apartados} prendas apartadas",
+                        alTocar = irACobranzas,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (viewModel.verNumeros) {
+                        TarjetaIndicador(
+                            titulo = "A cobrar",
+                            valor = Dinero.entero(resumen.deudaTotalCentavos),
+                            icono = IconosShalom.Billetera,
+                            detalle = "Saldo de todas las cajas",
+                            colorValor = if (resumen.deudaTotalCentavos > 0) Paleta.Coral else null,
+                            alTocar = irACobranzas,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        TarjetaIndicador(
+                            titulo = "Clientes",
+                            valor = resumen.clientes.toString(),
+                            icono = IconosShalom.Clientes,
+                            detalle = "Con número de caja",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.aparecer(4)) {
+                    if (viewModel.verNumeros) {
+                        TarjetaIndicador(
+                            titulo = "Clientes",
+                            valor = resumen.clientes.toString(),
+                            icono = IconosShalom.Clientes,
+                            detalle = "Con número de caja",
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        TarjetaIndicador(
+                            titulo = "Apartadas",
+                            valor = resumen.apartados.toString(),
+                            icono = IconosShalom.Etiqueta,
+                            detalle = "Prendas en las cajas",
+                            alTocar = irACobranzas,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    TarjetaIndicador(
+                        titulo = "Prendas",
+                        valor = resumen.productos.toString(),
+                        icono = IconosShalom.Percha,
+                        detalle = "En el inventario",
+                        alTocar = alIrAInventario,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
-            item { TituloSeccion("La tienda") }
-            val irACobranzas = alIrACobranzas.takeIf { viewModel.verCobranzas }
-            val clientes = Indicador("Clientes", resumen.clientes.toString(), Icons.Filled.Person)
+            item { TituloSeccion("Accesos rápidos", Modifier.aparecer(5)) }
             item {
-                FilaIndicadores(
-                    Indicador("Cajas abiertas", "${resumen.cajasAbiertas} (${resumen.apartados} prendas)", Icons.Filled.DateRange, irACobranzas),
-                    if (viewModel.verNumeros) Indicador("A cobrar", Dinero.formatear(resumen.deudaTotalCentavos), Icons.Filled.Warning, irACobranzas) else clientes,
-                )
-            }
-            item {
-                FilaIndicadores(
-                    if (viewModel.verNumeros) clientes else Indicador("Prendas apartadas", resumen.apartados.toString(), Icons.Filled.Star, irACobranzas),
-                    Indicador("Prendas cargadas", resumen.productos.toString(), Icons.Filled.ShoppingCart, alIrAInventario),
-                )
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().aparecer(6)) {
                     if (viewModel.puedeCrearClientes) {
-                        OutlinedButton(onClick = alNuevoCliente, modifier = Modifier.weight(1f)) { Text("Nuevo cliente") }
+                        AtajoRedondo("Nuevo cliente", IconosShalom.Persona, alNuevoCliente, Modifier.weight(1f))
+                    }
+                    AtajoRedondo("Modo Live", IconosShalom.Live, alIrAlLive, Modifier.weight(1f))
+                    if (irACobranzas != null) {
+                        AtajoRedondo("Cobranzas", IconosShalom.Billetera, irACobranzas, Modifier.weight(1f))
                     }
                     if (viewModel.verNumeros) {
-                        OutlinedButton(onClick = alIrAReportes, modifier = Modifier.weight(1f)) { Text("Reportes") }
+                        AtajoRedondo("Reportes", IconosShalom.Grafico, alIrAReportes, Modifier.weight(1f))
+                    } else {
+                        AtajoRedondo("Inventario", IconosShalom.Percha, alIrAInventario, Modifier.weight(1f))
                     }
                 }
             }
@@ -113,54 +173,115 @@ fun InicioScreen(
     }
 }
 
+/** Lo vendido hoy en grande, con la tendencia de los últimos 7 días. */
 @Composable
-private fun TarjetaLive(estado: InicioUiState, alIrAlLive: () -> Unit) {
-    val live = estado.live
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (live != null) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer,
-        ),
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (live != null) {
-                Text("🔴 ${live.titulo}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+private fun TarjetaVentasHoy(estado: InicioUiState, alIrAReportes: () -> Unit, modifier: Modifier = Modifier) {
+    val semana = estado.ventasSemana
+    TarjetaShalom(modifier = modifier.fillMaxWidth(), alTocar = alIrAReportes, destacada = true, relleno = PaddingValues(20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Rotulo("Vendido hoy", color = Paleta.OroClaro, modifier = Modifier.weight(1f))
+            Icon(imageVector = IconosShalom.Tendencia, contentDescription = null, tint = Paleta.Oro, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        CifraAnimada(valor = estado.hoy.ventas, formato = Dinero::entero, estilo = Estilos.cifraGrande.copy(fontSize = 42.sp, lineHeight = 48.sp))
+        Text(
+            text = "${estado.hoy.prendas} prendas · cobrado ${Dinero.entero(estado.hoy.cobrado)}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Paleta.TextoSecundario,
+        )
+        if (semana.size >= 2) {
+            Spacer(Modifier.height(16.dp))
+            LineaTendencia(
+                valores = semana.map { it.total },
+                descripcion = "Ventas de los últimos 7 días",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(76.dp),
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Rotulo("Últimos 7 días", modifier = Modifier.weight(1f))
                 Text(
-                    "Desde las ${Fechas.hora(live.inicio)} · ${live.prendas} prendas · ${live.clientes} clientes · ${Dinero.formatear(live.total)}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = Dinero.entero(semana.sumOf { it.total }),
+                    style = Estilos.cifraChica.copy(fontSize = 16.sp),
+                    color = Paleta.Marfil,
                 )
-                Button(onClick = alIrAlLive, modifier = Modifier.fillMaxWidth()) { Text("Ir al live") }
-            } else {
-                Text("No hay un live en curso", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("Cuando empieces la transmisión, abrí el Modo Live para apartar rápido.", style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = alIrAlLive, modifier = Modifier.fillMaxWidth()) { Text("Ir al Modo Live") }
             }
         }
     }
 }
 
+/** El live en curso (con su pulso rojo) o la invitación a empezar uno. */
 @Composable
-private fun FilaIndicadores(izquierda: Indicador, derecha: Indicador) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TarjetaIndicador(izquierda, Modifier.weight(1f))
-        TarjetaIndicador(derecha, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun TarjetaIndicador(indicador: Indicador, modifier: Modifier = Modifier) {
-    val tocable = indicador.alTocar?.let { Modifier.clickable(onClick = it) } ?: Modifier
-    ElevatedCard(modifier = modifier.then(tocable)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(imageVector = indicador.icono, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+private fun TarjetaLive(estado: InicioUiState, verNumeros: Boolean, alIrAlLive: () -> Unit, modifier: Modifier = Modifier) {
+    val live = estado.live
+    TarjetaShalom(modifier = modifier.fillMaxWidth(), alTocar = alIrAlLive, relleno = PaddingValues(20.dp)) {
+        if (live != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PulsoEnVivo(tamano = 10.dp)
+                Spacer(Modifier.width(6.dp))
+                Rotulo("En vivo", color = Paleta.RojoLive)
+                Spacer(Modifier.weight(1f))
+                Rotulo("Desde las ${Fechas.hora(live.inicio)}")
+            }
+            Spacer(Modifier.height(10.dp))
             Text(
-                text = indicador.valor,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                text = live.titulo,
+                style = MaterialTheme.typography.titleLarge,
+                color = Paleta.Marfil,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(text = indicador.titulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DatoLive("Prendas", live.prendas.toString(), Modifier.weight(1f))
+                DatoLive("Clientes", live.clientes.toString(), Modifier.weight(1f))
+                if (verNumeros) DatoLive("Total", Dinero.compacto(live.total), Modifier.weight(1.3f))
+            }
+            Spacer(Modifier.height(16.dp))
+            BotonDorado(texto = "Ir al live", alTocar = alIrAlLive, icono = IconosShalom.Live, modifier = Modifier.fillMaxWidth())
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoEnCirculo(IconosShalom.Live, tamano = 46.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Sin live en curso", style = MaterialTheme.typography.titleLarge, color = Paleta.Marfil)
+                    Text(
+                        "Cuando empieces la transmisión, el Modo Live aparta en segundos.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Paleta.TextoSecundario,
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            BotonContorno(texto = "Abrir el Modo Live", alTocar = alIrAlLive, icono = IconosShalom.Live, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun DatoLive(titulo: String, valor: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(valor, style = Estilos.cifra, color = Paleta.Marfil, maxLines = 1)
+        Rotulo(titulo)
+    }
+}
+
+@Composable
+private fun AvisoStockBajo(cantidad: Int, alTocar: () -> Unit, modifier: Modifier = Modifier) {
+    TarjetaShalom(modifier = modifier.fillMaxWidth(), alTocar = alTocar, relleno = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconoEnCirculo(IconosShalom.Alerta, tamano = 40.dp, color = Paleta.Ambar)
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Stock por agotarse", style = MaterialTheme.typography.titleMedium, color = Paleta.Marfil)
+                Text(
+                    if (cantidad == 1) "1 talle o color con 1 unidad o menos" else "$cantidad talles o colores con 1 unidad o menos",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Paleta.TextoSecundario,
+                )
+            }
+            Icon(imageVector = IconosShalom.Adelante, contentDescription = null, tint = Paleta.TextoSecundario, modifier = Modifier.size(20.dp))
         }
     }
 }

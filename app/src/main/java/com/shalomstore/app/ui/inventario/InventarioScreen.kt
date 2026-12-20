@@ -1,33 +1,38 @@
 package com.shalomstore.app.ui.inventario
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -37,12 +42,22 @@ import com.shalomstore.app.domain.modelo.Categoria
 import com.shalomstore.app.domain.modelo.ProductoResumen
 import com.shalomstore.app.domain.repositorio.InventarioRepositorio
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
+import com.shalomstore.app.ui.componentes.BotonFlotanteDorado
 import com.shalomstore.app.ui.componentes.CampoBusqueda
 import com.shalomstore.app.ui.componentes.CargandoCentro
+import com.shalomstore.app.ui.componentes.ChipFiltro
 import com.shalomstore.app.ui.componentes.EstadoVacio
-import com.shalomstore.app.ui.componentes.FotoCuadrada
+import com.shalomstore.app.ui.componentes.FotoPrenda
 import com.shalomstore.app.ui.componentes.PantallaPrincipal
+import com.shalomstore.app.ui.componentes.Pildora
+import com.shalomstore.app.ui.componentes.Rotulo
+import com.shalomstore.app.ui.componentes.TextoDorado
 import com.shalomstore.app.ui.componentes.ViewModelBase
+import com.shalomstore.app.ui.componentes.aparecer
+import com.shalomstore.app.ui.tema.Degradados
+import com.shalomstore.app.ui.tema.Estilos
+import com.shalomstore.app.ui.tema.IconosShalom
+import com.shalomstore.app.ui.tema.Paleta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -86,7 +101,6 @@ class InventarioViewModel @Inject constructor(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InventarioScreen(
     alAbrirProducto: (String) -> Unit,
@@ -102,11 +116,7 @@ fun InventarioScreen(
         titulo = "Inventario",
         botonFlotante = {
             if (viewModel.puedeCrear) {
-                ExtendedFloatingActionButton(
-                    onClick = alNuevoProducto,
-                    icon = { Icon(imageVector = Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("Nueva prenda") },
-                )
+                BotonFlotanteDorado(texto = "Nueva prenda", icono = IconosShalom.Agregar, alTocar = alNuevoProducto)
             }
         },
     ) { relleno ->
@@ -119,22 +129,16 @@ fun InventarioScreen(
                 valor = busqueda,
                 alCambiar = viewModel::buscar,
                 etiqueta = "Buscar por código o nombre",
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp),
             )
             if (categorias.isNotEmpty()) {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    item {
-                        FilterChip(selected = categoria == null, onClick = { viewModel.elegirCategoria(null) }, label = { Text("Todas") })
-                    }
+                    item { ChipFiltro(texto = "Todas", elegido = categoria == null, alTocar = { viewModel.elegirCategoria(null) }) }
                     items(categorias, key = { it.id }) { cat ->
-                        FilterChip(
-                            selected = categoria == cat.id,
-                            onClick = { viewModel.elegirCategoria(cat.id) },
-                            label = { Text(cat.nombre) },
-                        )
+                        ChipFiltro(texto = cat.nombre, elegido = categoria == cat.id, alTocar = { viewModel.elegirCategoria(cat.id) })
                     }
                 }
             }
@@ -143,15 +147,29 @@ fun InventarioScreen(
                 lista == null -> CargandoCentro()
                 lista.isEmpty() && busqueda.isBlank() && categoria == null -> EstadoVacio(
                     titulo = "Todavía no hay prendas",
-                    texto = "Tocá “Nueva prenda” para cargar la primera con sus talles y colores.",
+                    texto = "Tocá “Nueva prenda” para cargar la primera con su foto, talles y colores.",
+                    icono = IconosShalom.Percha,
                 )
-                lista.isEmpty() -> EstadoVacio(titulo = "Sin resultados", texto = "Probá con otro código o nombre.")
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                lista.isEmpty() -> EstadoVacio(titulo = "Sin resultados", texto = "Probá con otro código o nombre.", icono = IconosShalom.Buscar)
+                else -> LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 150.dp),
+                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 110.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    items(lista, key = { it.id }) { producto ->
-                        FilaProducto(producto = producto, alTocar = { alAbrirProducto(producto.id) })
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        val unidades = lista.sumOf { it.stockTotal.coerceAtLeast(0) }
+                        Rotulo(
+                            texto = "${if (lista.size == 1) "1 prenda" else "${lista.size} prendas"} · $unidades unidades en stock",
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    }
+                    itemsIndexed(lista, key = { _, producto -> producto.id }) { indice, producto ->
+                        TarjetaPrenda(
+                            producto = producto,
+                            alTocar = { alAbrirProducto(producto.id) },
+                            modifier = Modifier.aparecer(indice),
+                        )
                     }
                 }
             }
@@ -159,45 +177,81 @@ fun InventarioScreen(
     }
 }
 
+/** Tarjeta de la vidriera: foto 4:5, stock arriba, precio dorado sobre un velo y el nombre abajo. */
 @Composable
-fun FilaProducto(producto: ProductoResumen, alTocar: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
+fun TarjetaPrenda(producto: ProductoResumen, alTocar: () -> Unit, modifier: Modifier = Modifier) {
+    val forma = RoundedCornerShape(22.dp)
+    Column(
         modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = alTocar),
+            .clip(forma)
+            .background(Degradados.tarjeta)
+            .border(1.dp, Degradados.bordeTarjeta, forma)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(color = Paleta.Oro),
+                onClick = alTocar,
+            ),
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(4f / 5f),
         ) {
-            FotoCuadrada(ruta = producto.fotoRuta, texto = producto.codigo, tamano = 56.dp)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = producto.nombre,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = listOfNotNull(producto.codigo, producto.categoriaNombre, if (!producto.activo) "PAUSADA" else null)
-                        .joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = when {
-                        producto.stockTotal <= 0 -> "Sin stock"
-                        producto.variantesSinStock > 0 -> "Stock: ${producto.stockTotal} · ${producto.variantesSinStock} talle/color sin stock"
-                        else -> "Stock: ${producto.stockTotal}"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (producto.stockTotal <= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            FotoPrenda(ruta = producto.fotoRuta, codigo = producto.codigo, modifier = Modifier.matchParentSize())
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(72.dp)
+                    .background(Degradados.veloFoto),
+            )
+            val stock = producto.stockTotal
+            Pildora(
+                texto = when {
+                    stock <= 0 -> "Sin stock"
+                    else -> "Stock $stock"
+                },
+                color = when {
+                    stock <= 0 -> Paleta.Coral
+                    producto.variantesSinStock > 0 -> Paleta.Ambar
+                    else -> Paleta.Champagne
+                },
+                solida = true,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(10.dp),
+            )
+            if (!producto.activo) {
+                Pildora(
+                    texto = "Pausada",
+                    color = Paleta.TextoSecundario,
+                    solida = true,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(10.dp),
                 )
             }
-            Text(text = Dinero.formatear(producto.precioVenta), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            TextoDorado(
+                texto = Dinero.entero(producto.precioVenta),
+                estilo = Estilos.cifraChica.copy(fontSize = 19.sp),
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 12.dp, bottom = 10.dp),
+            )
+        }
+        Column(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp)) {
+            Text(
+                text = producto.nombre,
+                style = MaterialTheme.typography.titleSmall,
+                color = Paleta.Marfil,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(3.dp))
+            Rotulo(
+                texto = listOfNotNull(producto.codigo, producto.categoriaNombre).joinToString(" · "),
+                color = Paleta.TextoTenue,
+            )
         }
     }
 }

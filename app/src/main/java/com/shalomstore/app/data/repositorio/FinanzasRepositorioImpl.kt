@@ -16,6 +16,7 @@ import com.shalomstore.app.domain.modelo.ProductoVendido
 import com.shalomstore.app.domain.modelo.ResumenPeriodo
 import com.shalomstore.app.domain.modelo.TransmisionResumen
 import com.shalomstore.app.domain.modelo.VarianteStockBajo
+import com.shalomstore.app.domain.modelo.VentaFechada
 import com.shalomstore.app.domain.reglas.ReglasFinanzas
 import com.shalomstore.app.domain.repositorio.FinanzasRepositorio
 import kotlinx.coroutines.flow.Flow
@@ -58,6 +59,9 @@ class FinanzasRepositorioImpl @Inject constructor(
     }
 
     override fun observarResumen(desde: Long, hasta: Long): Flow<ResumenPeriodo> = dao.observarResumen(desde, hasta)
+
+    override fun observarVentasFechadas(desde: Long, hasta: Long): Flow<List<VentaFechada>> =
+        dao.observarVentasFechadas(desde, hasta)
 
     override fun observarTopProductos(desde: Long, hasta: Long): Flow<List<ProductoVendido>> = dao.observarTopProductos(desde, hasta)
 

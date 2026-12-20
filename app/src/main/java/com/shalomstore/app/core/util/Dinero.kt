@@ -1,6 +1,7 @@
 package com.shalomstore.app.core.util
 
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -15,6 +16,30 @@ object Dinero {
     /** 150050 → "$ 1.500,50" */
     fun formatear(centavos: Long): String =
         NumberFormat.getCurrencyInstance(argentina).format(BigDecimal.valueOf(centavos, 2))
+
+    /** Sin centavos, para cifras grandes de los tableros: 5800000 → "$ 58.000" (redondea al peso). */
+    fun entero(centavos: Long): String {
+        val pesos = BigDecimal.valueOf(centavos, 2).setScale(0, RoundingMode.HALF_UP)
+        return NumberFormat.getCurrencyInstance(argentina).apply { maximumFractionDigits = 0; minimumFractionDigits = 0 }.format(pesos)
+    }
+
+    /**
+     * Cortito, para los ejes de los gráficos: 95000 → "$ 950", 150000 → "$ 1,5 mil",
+     * 4500000 → "$ 45 mil", 125000000 → "$ 1,3 M".
+     */
+    fun compacto(centavos: Long): String {
+        val signo = if (centavos < 0) "-" else ""
+        val pesos = kotlin.math.abs(centavos) / 100.0
+        fun numero(valor: Double): String {
+            val redondeado = if (valor < 10) Math.round(valor * 10) / 10.0 else Math.round(valor).toDouble()
+            return if (redondeado % 1.0 == 0.0) redondeado.toLong().toString() else redondeado.toString().replace('.', ',')
+        }
+        return when {
+            pesos < 1_000 -> "$signo$ ${Math.round(pesos)}"
+            pesos < 1_000_000 -> "$signo$ ${numero(pesos / 1_000)} mil"
+            else -> "$signo$ ${numero(pesos / 1_000_000)} M"
+        }
+    }
 
     /** 150050 → "1500,50" y 150000 → "1500" (para precargar un campo editable). */
     fun paraEditar(centavos: Long): String {

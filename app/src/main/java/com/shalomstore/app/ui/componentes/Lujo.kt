@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -459,6 +460,150 @@ fun TarjetaIndicador(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp),
             )
+        }
+    }
+}
+
+/** Acceso rápido: círculo con borde dorado y el nombre abajo. */
+@Composable
+fun AtajoRedondo(titulo: String, icono: ImageVector, alTocar: () -> Unit, modifier: Modifier = Modifier) {
+    val interaccion = remember { MutableInteractionSource() }
+    val escala = escalaAlPresionar(interaccion, 0.93f)
+    Column(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = escala
+                scaleY = escala
+            }
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(interactionSource = interaccion, indication = ripple(color = Paleta.Oro), onClick = alTocar)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IconoEnCirculo(icono, tamano = 54.dp)
+        Text(
+            text = titulo,
+            style = Estilos.rotulo.copy(fontSize = 10.sp, letterSpacing = 1.2.sp),
+            color = Paleta.TextoSecundario,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
+    }
+}
+
+/** Botón flotante: píldora dorada con brillo, para la acción principal de una lista. */
+@Composable
+fun BotonFlotanteDorado(texto: String, icono: ImageVector, alTocar: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.drawBehind {
+            drawRoundRect(
+                brush = Brush.radialGradient(
+                    listOf(Paleta.Oro.copy(alpha = 0.35f), Color.Transparent),
+                    center = center,
+                    radius = size.width * 0.75f,
+                ),
+                topLeft = Offset(-size.width * 0.1f, -size.height * 0.2f),
+                size = androidx.compose.ui.geometry.Size(size.width * 1.2f, size.height * 1.4f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height),
+            )
+        },
+    ) {
+        BotonDorado(texto = texto, alTocar = alTocar, icono = icono)
+    }
+}
+
+/** Etiqueta chiquita tipo píldora (stock, estado, cantidad de prendas). */
+@Composable
+fun Pildora(texto: String, modifier: Modifier = Modifier, color: Color = Paleta.OroClaro, icono: ImageVector? = null, solida: Boolean = false) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(if (solida) Paleta.Negro.copy(alpha = 0.72f) else color.copy(alpha = 0.10f))
+            .border(1.dp, color.copy(alpha = 0.38f), CircleShape)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icono != null) {
+            Icon(imageVector = icono, contentDescription = null, tint = color, modifier = Modifier.size(12.dp))
+            Spacer(Modifier.width(5.dp))
+        }
+        Text(
+            text = texto.uppercase(),
+            style = Estilos.rotulo.copy(fontSize = 9.sp, lineHeight = 11.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold),
+            color = color,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Filtro elegible (categorías, períodos): dorado lleno si está elegido, contorno fino si no. */
+@Composable
+fun ChipFiltro(texto: String, elegido: Boolean, alTocar: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .then(
+                if (elegido) {
+                    Modifier.background(Degradados.oroHorizontal)
+                } else {
+                    Modifier
+                        .background(Paleta.Superficie)
+                        .border(1.dp, Paleta.Borde, CircleShape)
+                },
+            )
+            .clickable(onClick = alTocar)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = texto,
+            style = Estilos.rotulo.copy(fontSize = 12.sp, letterSpacing = 0.8.sp, fontWeight = if (elegido) FontWeight.Bold else FontWeight.Normal),
+            color = if (elegido) Paleta.SobreOro else Paleta.TextoSecundario,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Selector de pestañas en forma de píldora: la elegida se marca con una cápsula dorada que se desliza. */
+@Composable
+fun SelectorSegmentos(opciones: List<String>, elegido: Int, alElegir: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val desplazamiento by animateFloatAsState(elegido.toFloat(), tween(320, easing = FastOutSlowInEasing), label = "segmento")
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(46.dp)
+            .clip(CircleShape)
+            .background(Paleta.Superficie)
+            .border(1.dp, Paleta.Borde, CircleShape)
+            .padding(4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(1f / opciones.size.coerceAtLeast(1))
+                .fillMaxHeight()
+                .graphicsLayer { translationX = size.width * desplazamiento }
+                .clip(CircleShape)
+                .background(Degradados.oroHorizontal),
+        )
+        Row(modifier = Modifier.fillMaxSize()) {
+            opciones.forEachIndexed { i, opcion ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .clickable { alElegir(i) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = opcion,
+                        style = Estilos.rotulo.copy(fontSize = 12.sp, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold),
+                        color = if (i == elegido) Paleta.SobreOro else Paleta.TextoSecundario,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }

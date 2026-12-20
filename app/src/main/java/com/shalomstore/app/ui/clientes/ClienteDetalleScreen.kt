@@ -1,23 +1,19 @@
 package com.shalomstore.app.ui.clientes
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -29,7 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -44,6 +40,8 @@ import com.shalomstore.app.domain.modelo.ClienteDetalle
 import com.shalomstore.app.domain.modelo.SaldoCliente
 import com.shalomstore.app.domain.repositorio.ClientesRepositorio
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
+import com.shalomstore.app.ui.componentes.BarraAvance
+import com.shalomstore.app.ui.componentes.BotonRedondo
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.DialogoConfirmar
 import com.shalomstore.app.ui.componentes.EfectoMensajes
@@ -51,8 +49,18 @@ import com.shalomstore.app.ui.componentes.FilaDato
 import com.shalomstore.app.ui.componentes.FotoRedonda
 import com.shalomstore.app.ui.componentes.InsigniaCaja
 import com.shalomstore.app.ui.componentes.PantallaInterna
+import com.shalomstore.app.ui.componentes.Pildora
+import com.shalomstore.app.ui.componentes.Rotulo
+import com.shalomstore.app.ui.componentes.Separador
+import com.shalomstore.app.ui.componentes.TarjetaShalom
+import com.shalomstore.app.ui.componentes.TextoDorado
+import com.shalomstore.app.ui.componentes.TituloSeccion
 import com.shalomstore.app.ui.componentes.ViewModelBase
+import com.shalomstore.app.ui.componentes.aparecer
 import com.shalomstore.app.ui.navegacion.RutaClienteDetalle
+import com.shalomstore.app.ui.tema.Estilos
+import com.shalomstore.app.ui.tema.IconosShalom
+import com.shalomstore.app.ui.tema.Paleta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -120,28 +128,28 @@ fun ClienteDetalleScreen(
         snackbar = snackbar,
         acciones = {
             if (viewModel.puedeGestionar) {
-                IconButton(onClick = { alEditar(viewModel.clienteId) }) {
-                    Icon(imageVector = Icons.Filled.Edit, contentDescription = "Editar")
+                BotonRedondo(icono = IconosShalom.Editar, descripcion = "Editar", alTocar = { alEditar(viewModel.clienteId) })
+                Spacer(Modifier.width(8.dp))
+                Box {
+                    BotonRedondo(icono = IconosShalom.Opciones, descripcion = "Más opciones", alTocar = { menuAbierto = true })
+                    DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                        DropdownMenuItem(
+                            text = { Text(if (datos?.estado == EstadoCliente.BLOQUEADO) "Desbloquear" else "Bloquear (no paga)") },
+                            onClick = {
+                                menuAbierto = false
+                                viewModel.alternarBloqueo()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Dar de baja") },
+                            onClick = {
+                                menuAbierto = false
+                                confirmarBaja = true
+                            },
+                        )
+                    }
                 }
-                IconButton(onClick = { menuAbierto = true }) {
-                    Icon(imageVector = Icons.Filled.MoreVert, contentDescription = "Más opciones")
-                }
-                DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                    DropdownMenuItem(
-                        text = { Text(if (datos?.estado == EstadoCliente.BLOQUEADO) "Desbloquear" else "Bloquear (no paga)") },
-                        onClick = {
-                            menuAbierto = false
-                            viewModel.alternarBloqueo()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Dar de baja") },
-                        onClick = {
-                            menuAbierto = false
-                            confirmarBaja = true
-                        },
-                    )
-                }
+                Spacer(Modifier.width(8.dp))
             }
         },
     ) { relleno ->
@@ -153,11 +161,11 @@ fun ClienteDetalleScreen(
             modifier = Modifier
                 .padding(relleno)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item { EncabezadoCliente(datos) }
-            item { TarjetaSaldo(saldo) }
+            item { EncabezadoCliente(datos, Modifier.aparecer(0)) }
+            item { TarjetaSaldo(saldo, Modifier.aparecer(1)) }
             item { CuentaCliente(cliente = datos, saldo = saldo) }
             item { TarjetaDatosCliente(datos) }
         }
@@ -179,69 +187,85 @@ fun ClienteDetalleScreen(
 }
 
 @Composable
-private fun EncabezadoCliente(cliente: ClienteDetalle) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        FotoRedonda(ruta = cliente.fotoRuta, nombre = cliente.nombre, tamano = 88.dp)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = cliente.nombre, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            cliente.apodo?.let { Text(text = "“$it”", style = MaterialTheme.typography.bodyMedium) }
-            cliente.usuarioTiktok?.let {
-                Text(text = "@$it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                InsigniaCaja(numero = cliente.numeroCaja)
-                if (cliente.estado == EstadoCliente.BLOQUEADO) {
-                    Text(
-                        text = "BLOQUEADO",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+private fun EncabezadoCliente(cliente: ClienteDetalle, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        FotoRedonda(ruta = cliente.fotoRuta, nombre = cliente.nombre, tamano = 96.dp)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = cliente.nombre,
+            style = MaterialTheme.typography.headlineMedium,
+            color = Paleta.Marfil,
+            textAlign = TextAlign.Center,
+        )
+        cliente.apodo?.let {
+            Text(text = "“$it”", style = MaterialTheme.typography.bodyMedium, color = Paleta.TextoSecundario)
+        }
+        cliente.usuarioTiktok?.let {
+            Text(text = "@$it", style = MaterialTheme.typography.bodyLarge, color = Paleta.OroClaro)
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            InsigniaCaja(numero = cliente.numeroCaja, grande = true)
+            if (cliente.estado == EstadoCliente.BLOQUEADO) {
+                Pildora(texto = "Bloqueado", color = Paleta.Coral, icono = IconosShalom.Candado)
             }
         }
     }
 }
 
+/** Saldo de la caja: lo que debe en grande, lo comprado y lo pagado, y cuánto ya pagó. */
 @Composable
 fun TarjetaSaldo(saldo: SaldoCliente, modifier: Modifier = Modifier) {
     val debe = saldo.saldo > 0
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (debe) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
-        ),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            FilaDato("Compras y envíos", Dinero.formatear(saldo.totalCargos))
-            FilaDato("Pagado", Dinero.formatear(saldo.totalPagado))
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-            FilaDato(
-                etiqueta = when {
-                    saldo.saldo > 0 -> "Debe"
-                    saldo.saldo < 0 -> "Saldo a favor"
-                    else -> "Saldo"
-                },
-                valor = Dinero.formatear(kotlin.math.abs(saldo.saldo)),
-                destacado = true,
-            )
+    val aFavor = saldo.saldo < 0
+    TarjetaShalom(modifier = modifier.fillMaxWidth(), destacada = debe, relleno = PaddingValues(20.dp)) {
+        Rotulo(
+            texto = when {
+                debe -> "Debe"
+                aFavor -> "Saldo a favor"
+                else -> "Saldo"
+            },
+            color = if (debe) Paleta.OroClaro else Paleta.TextoSecundario,
+        )
+        Spacer(Modifier.height(4.dp))
+        val monto = Dinero.formatear(kotlin.math.abs(saldo.saldo))
+        when {
+            debe -> Text(monto, style = Estilos.cifraGrande, color = Paleta.Coral)
+            aFavor -> Text(monto, style = Estilos.cifraGrande, color = Paleta.Jade)
+            else -> TextoDorado(texto = monto, estilo = Estilos.cifraGrande)
         }
+        if (saldo.totalCargos > 0) {
+            Spacer(Modifier.height(14.dp))
+            val pagado = (saldo.totalPagado.toFloat() / saldo.totalCargos).coerceIn(0f, 1f)
+            BarraAvance(fraccion = pagado)
+            Spacer(Modifier.height(6.dp))
+            Rotulo("Pagado ${(pagado * 100).toInt()} %", color = Paleta.TextoTenue)
+        }
+        Spacer(Modifier.height(10.dp))
+        Separador()
+        Spacer(Modifier.height(6.dp))
+        FilaDato("Compras y envíos", Dinero.formatear(saldo.totalCargos))
+        FilaDato("Pagado", Dinero.formatear(saldo.totalPagado))
     }
 }
 
 @Composable
 private fun TarjetaDatosCliente(cliente: ClienteDetalle) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("Datos", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            FilaDato("Teléfono", cliente.telefono ?: "—")
-            FilaDato("Dirección", cliente.direccion ?: "—")
-            FilaDato("Localidad", cliente.localidad ?: "—")
-            FilaDato("Cliente desde", Fechas.fecha(cliente.creadoEn))
-            cliente.notas?.let {
-                Text(text = "Notas", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                Text(text = it, style = MaterialTheme.typography.bodyMedium)
-            }
+    TituloSeccion("Datos")
+    TarjetaShalom(modifier = Modifier.fillMaxWidth()) {
+        FilaDato("Teléfono", cliente.telefono ?: "—")
+        FilaDato("Dirección", cliente.direccion ?: "—")
+        FilaDato("Localidad", cliente.localidad ?: "—")
+        FilaDato("Cliente desde", Fechas.fecha(cliente.creadoEn))
+        cliente.notas?.let {
+            Spacer(Modifier.height(8.dp))
+            Rotulo("Notas", color = Paleta.OroClaro)
+            Spacer(Modifier.height(4.dp))
+            Text(text = it, style = MaterialTheme.typography.bodyMedium, color = Paleta.Marfil)
         }
     }
 }

@@ -2,6 +2,7 @@ package com.shalomstore.app.ui.clientes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -36,6 +35,7 @@ import com.shalomstore.app.domain.modelo.DatosCliente
 import com.shalomstore.app.domain.repositorio.ClientesRepositorio
 import com.shalomstore.app.domain.repositorio.FotosRepositorio
 import com.shalomstore.app.domain.repositorio.TiendaRepositorio
+import com.shalomstore.app.ui.componentes.BotonDorado
 import com.shalomstore.app.ui.componentes.BotonesFoto
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
@@ -43,8 +43,11 @@ import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.FotoRedonda
 import com.shalomstore.app.ui.componentes.InsigniaCaja
 import com.shalomstore.app.ui.componentes.PantallaInterna
+import com.shalomstore.app.ui.componentes.TarjetaShalom
 import com.shalomstore.app.ui.componentes.ViewModelBase
 import com.shalomstore.app.ui.navegacion.RutaClienteForm
+import com.shalomstore.app.ui.tema.IconosShalom
+import com.shalomstore.app.ui.tema.Paleta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -278,24 +281,24 @@ fun ClienteFormScreen(
                 etiqueta = "Notas",
                 unaLinea = false,
             )
-            Button(
-                onClick = viewModel::guardar,
-                enabled = !estado.guardando,
+            BotonDorado(
+                texto = if (estado.guardando) "Guardando…" else "Guardar cliente",
+                alTocar = viewModel::guardar,
+                habilitado = !estado.guardando,
+                icono = IconosShalom.Check,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(if (estado.guardando) "Guardando…" else "Guardar cliente")
-            }
+            )
         }
     }
 }
 
 @Composable
 private fun TarjetaNumeroCaja(estado: FormClienteEstado, alCambiar: ((FormClienteEstado) -> FormClienteEstado) -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Número de caja", style = MaterialTheme.typography.titleSmall)
+                    Text("Número de caja", style = MaterialTheme.typography.titleSmall, color = Paleta.Marfil)
                     Text(
                         text = if (estado.usarNumeroManual) {
                             "Cliente que ya tenía número antes de la app."

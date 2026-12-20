@@ -1,28 +1,30 @@
 package com.shalomstore.app.ui.inventario
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
@@ -35,9 +37,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,16 +60,28 @@ import com.shalomstore.app.domain.modelo.VarianteConStock
 import com.shalomstore.app.domain.reglas.ReglasInventario
 import com.shalomstore.app.domain.repositorio.InventarioRepositorio
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
+import com.shalomstore.app.ui.componentes.BotonDorado
+import com.shalomstore.app.ui.componentes.BotonRedondo
 import com.shalomstore.app.ui.componentes.CampoDinero
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.FilaDato
-import com.shalomstore.app.ui.componentes.FotoCuadrada
+import com.shalomstore.app.ui.componentes.FotoPrenda
 import com.shalomstore.app.ui.componentes.PantallaInterna
+import com.shalomstore.app.ui.componentes.Pildora
+import com.shalomstore.app.ui.componentes.Rotulo
+import com.shalomstore.app.ui.componentes.Separador
+import com.shalomstore.app.ui.componentes.TarjetaShalom
+import com.shalomstore.app.ui.componentes.TextoDorado
 import com.shalomstore.app.ui.componentes.TituloSeccion
 import com.shalomstore.app.ui.componentes.ViewModelBase
+import com.shalomstore.app.ui.componentes.aparecer
 import com.shalomstore.app.ui.navegacion.RutaProductoDetalle
+import com.shalomstore.app.ui.tema.Degradados
+import com.shalomstore.app.ui.tema.Estilos
+import com.shalomstore.app.ui.tema.IconosShalom
+import com.shalomstore.app.ui.tema.Paleta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -146,21 +164,21 @@ fun ProductoDetalleScreen(
         snackbar = snackbar,
         acciones = {
             if (viewModel.puedeGestionar) {
-                IconButton(onClick = { alEditar(viewModel.productoId) }) {
-                    Icon(imageVector = Icons.Filled.Edit, contentDescription = "Editar")
+                BotonRedondo(icono = IconosShalom.Editar, descripcion = "Editar", alTocar = { alEditar(viewModel.productoId) })
+                Spacer(Modifier.width(8.dp))
+                Box {
+                    BotonRedondo(icono = IconosShalom.Opciones, descripcion = "Más opciones", alTocar = { menuAbierto = true })
+                    DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                        DropdownMenuItem(
+                            text = { Text(if (datos?.activo == false) "Activar para la venta" else "Pausar (no se vende)") },
+                            onClick = {
+                                menuAbierto = false
+                                viewModel.alternarActivo()
+                            },
+                        )
+                    }
                 }
-                IconButton(onClick = { menuAbierto = true }) {
-                    Icon(imageVector = Icons.Filled.MoreVert, contentDescription = "Más opciones")
-                }
-                DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                    DropdownMenuItem(
-                        text = { Text(if (datos?.activo == false) "Activar para la venta" else "Pausar (no se vende)") },
-                        onClick = {
-                            menuAbierto = false
-                            viewModel.alternarActivo()
-                        },
-                    )
-                }
+                Spacer(Modifier.width(8.dp))
             }
         },
     ) { relleno ->
@@ -169,41 +187,57 @@ fun ProductoDetalleScreen(
             return@PantallaInterna
         }
         val activas = variantes.filter { it.activo }
+        val stock = activas.sumOf { it.stock }
         LazyColumn(
             modifier = Modifier
                 .padding(relleno)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item { EncabezadoProducto(datos, costo, viewModel.puedeVerCostos, activas.sumOf { it.stock }) }
+            item { PortadaProducto(datos, stock, Modifier.aparecer(0)) }
+            item { DatosRapidos(datos, costo, viewModel.puedeVerCostos, stock, activas.size, Modifier.aparecer(1)) }
             if (viewModel.puedeGestionar) {
                 item {
-                    Button(onClick = { mostrarIngreso = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Ingreso de mercadería")
-                    }
+                    BotonDorado(
+                        texto = "Ingreso de mercadería",
+                        alTocar = { mostrarIngreso = true },
+                        icono = IconosShalom.Paquete,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aparecer(2),
+                    )
                 }
             }
-            item {
-                TituloSeccion("Stock por talle y color")
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                        activas.forEachIndexed { indice, variante ->
-                            if (indice > 0) HorizontalDivider()
-                            FilaVariante(
-                                variante = variante,
-                                alTocar = if (viewModel.puedeGestionar) ({ varianteAjuste = variante }) else null,
-                            )
-                        }
+            item { TituloSeccion("Stock por talle y color") }
+            items(activas.chunked(2)) { fila ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    fila.forEach { variante ->
+                        TarjetaVariante(
+                            variante = variante,
+                            alTocar = if (viewModel.puedeGestionar) ({ varianteAjuste = variante }) else null,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
+                    if (fila.size == 1) Spacer(Modifier.weight(1f))
                 }
-                if (viewModel.puedeGestionar) {
+            }
+            if (viewModel.puedeGestionar) {
+                item {
                     Text(
-                        text = "Tocá un talle/color para ajustar su stock.",
+                        text = "Tocá un talle o color para ajustar su stock.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
+                        color = Paleta.TextoTenue,
                     )
+                }
+            }
+            if (viewModel.puedeVerCostos) {
+                item { TarjetaCostos(datos, costo) }
+            }
+            datos.descripcion?.let { descripcion ->
+                item {
+                    TituloSeccion("Descripción")
+                    Text(text = descripcion, style = MaterialTheme.typography.bodyLarge, color = Paleta.Marfil)
                 }
             }
             if (movimientos.isNotEmpty()) {
@@ -234,94 +268,166 @@ fun ProductoDetalleScreen(
     }
 }
 
+/** Foto grande de la prenda con su nombre y precio sobre un velo oscuro, como en una vidriera. */
 @Composable
-private fun EncabezadoProducto(producto: ProductoDetalle, costo: CostoProducto, verCostos: Boolean, stock: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        FotoCuadrada(ruta = producto.fotoRuta, texto = producto.codigo, tamano = 120.dp)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = producto.nombre, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                text = listOfNotNull(producto.codigo, producto.categoriaNombre).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun PortadaProducto(producto: ProductoDetalle, stock: Int, modifier: Modifier = Modifier) {
+    val forma = RoundedCornerShape(28.dp)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(4f / 5f)
+            .clip(forma)
+            .border(1.dp, Degradados.bordeTarjeta, forma),
+    ) {
+        FotoPrenda(ruta = producto.fotoRuta, codigo = producto.codigo, modifier = Modifier.matchParentSize(), ladoPx = 1080)
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.42f)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Paleta.Negro.copy(alpha = 0.92f)))),
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(14.dp),
+        ) {
+            Pildora(
+                texto = if (stock > 0) "Stock $stock" else "Sin stock",
+                color = if (stock > 0) Paleta.Champagne else Paleta.Coral,
+                solida = true,
             )
-            Text(text = Dinero.formatear(producto.precioVenta), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            if (!producto.activo) Pildora(texto = "Pausada", color = Paleta.TextoSecundario, solida = true)
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(20.dp),
+        ) {
+            producto.categoriaNombre?.let { Rotulo(it, color = Paleta.OroClaro) }
             Text(
-                text = if (stock > 0) "Stock total: $stock" else "Sin stock",
-                style = MaterialTheme.typography.labelLarge,
-                color = if (stock > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                text = producto.nombre,
+                style = MaterialTheme.typography.headlineMedium,
+                color = Paleta.Marfil,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
-            if (!producto.activo) {
-                Text(text = "PAUSADA", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
-            }
+            Spacer(Modifier.height(4.dp))
+            TextoDorado(texto = Dinero.formatear(producto.precioVenta), estilo = Estilos.cifraGrande.copy(fontSize = 30.sp))
         }
     }
-    if (verCostos) {
-        val referencia = costo.costoPromedio ?: costo.costoReferencia
-        Card(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                FilaDato("Costo promedio de compra", costo.costoPromedio?.let(Dinero::formatear) ?: "—")
-                FilaDato("Último costo cargado", costo.costoReferencia?.let(Dinero::formatear) ?: "—")
-                FilaDato(
-                    etiqueta = "Margen",
-                    valor = referencia?.let { ReglasInventario.margen(producto.precioVenta, it) }?.let { "$it %" } ?: "Cargá el costo",
-                    destacado = true,
+}
+
+@Composable
+private fun DatosRapidos(
+    producto: ProductoDetalle,
+    costo: CostoProducto,
+    verCostos: Boolean,
+    stock: Int,
+    variantes: Int,
+    modifier: Modifier = Modifier,
+) {
+    val referencia = costo.costoPromedio ?: costo.costoReferencia
+    val margen = referencia?.let { ReglasInventario.margen(producto.precioVenta, it) }
+    TarjetaShalom(modifier = modifier.fillMaxWidth(), relleno = PaddingValues(vertical = 16.dp, horizontal = 8.dp)) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            DatoRapido("Unidades", stock.toString(), Modifier.weight(1f))
+            DatoRapido("Talles y colores", variantes.toString(), Modifier.weight(1f))
+            if (verCostos) DatoRapido("Margen", margen?.let { "$it %" } ?: "—", Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun DatoRapido(titulo: String, valor: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(valor, style = Estilos.cifra, color = Paleta.Marfil, maxLines = 1)
+        Spacer(Modifier.height(2.dp))
+        Rotulo(titulo)
+    }
+}
+
+/** Un talle/color con su stock: número grande, en ámbar si queda una y en coral si no hay. */
+@Composable
+private fun TarjetaVariante(variante: VarianteConStock, alTocar: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val colorStock = when {
+        variante.stock < 0 -> Paleta.Coral
+        variante.stock == 0 -> Paleta.TextoTenue
+        variante.stock == 1 -> Paleta.Ambar
+        else -> Paleta.Marfil
+    }
+    TarjetaShalom(modifier = modifier, alTocar = alTocar, forma = RoundedCornerShape(20.dp), relleno = PaddingValues(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = variante.talle,
+                    style = Estilos.cifraChica,
+                    color = Paleta.Champagne,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Rotulo(variante.color)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(text = variante.stock.toString(), style = Estilos.cifra, color = colorStock)
+                Rotulo(
+                    when {
+                        variante.stock <= 0 -> "agotado"
+                        variante.stock == 1 -> "queda 1"
+                        else -> "unidades"
+                    },
+                    color = Paleta.TextoTenue,
                 )
             }
         }
     }
-    producto.descripcion?.let {
-        Text(text = it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-    }
 }
 
 @Composable
-private fun FilaVariante(variante: VarianteConStock, alTocar: (() -> Unit)?) {
-    val modificador = if (alTocar != null) Modifier.clickable(onClick = alTocar) else Modifier
-    Row(
-        modifier = modificador
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = ReglasInventario.textoVariante(variante.talle, variante.color),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = variante.stock.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = when {
-                variante.stock < 0 -> MaterialTheme.colorScheme.error
-                variante.stock == 0 -> MaterialTheme.colorScheme.onSurfaceVariant
-                else -> MaterialTheme.colorScheme.primary
-            },
+private fun TarjetaCostos(producto: ProductoDetalle, costo: CostoProducto) {
+    val referencia = costo.costoPromedio ?: costo.costoReferencia
+    TituloSeccion("Costos y margen")
+    TarjetaShalom(modifier = Modifier.fillMaxWidth()) {
+        FilaDato("Costo promedio de compra", costo.costoPromedio?.let(Dinero::formatear) ?: "—")
+        FilaDato("Último costo cargado", costo.costoReferencia?.let(Dinero::formatear) ?: "—")
+        Separador(Modifier.padding(vertical = 6.dp))
+        FilaDato(
+            etiqueta = "Margen",
+            valor = referencia?.let { ReglasInventario.margen(producto.precioVenta, it) }?.let { "$it %" } ?: "Cargá el costo",
+            destacado = true,
         )
     }
 }
 
+/** Movimiento de stock como una línea de tiempo: punto verde si entra, coral si sale. */
 @Composable
 private fun FilaMovimiento(movimiento: MovimientoVista) {
+    val entra = movimiento.cantidad > 0
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(if (entra) Paleta.Jade else Paleta.Coral),
+        )
+        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "${movimiento.tipo.etiqueta} · " +
-                    ReglasInventario.textoVariante(movimiento.talle, movimiento.color),
+                text = "${movimiento.tipo.etiqueta} · " + ReglasInventario.textoVariante(movimiento.talle, movimiento.color),
                 style = MaterialTheme.typography.bodyMedium,
+                color = Paleta.Marfil,
             )
             Text(
                 text = listOfNotNull(Fechas.fechaHora(movimiento.fecha), movimiento.nota).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Paleta.TextoTenue,
             )
         }
         Text(
-            text = if (movimiento.cantidad > 0) "+${movimiento.cantidad}" else movimiento.cantidad.toString(),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = if (movimiento.cantidad > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            text = if (entra) "+${movimiento.cantidad}" else movimiento.cantidad.toString(),
+            style = Estilos.cifraChica,
+            color = if (entra) Paleta.Jade else Paleta.Coral,
         )
     }
 }

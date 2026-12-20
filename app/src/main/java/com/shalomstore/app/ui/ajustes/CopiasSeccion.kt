@@ -7,16 +7,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,9 +42,16 @@ import com.shalomstore.app.domain.modelo.ResumenCopia
 import com.shalomstore.app.domain.repositorio.CopiasRepositorio
 import com.shalomstore.app.domain.repositorio.ExportacionRepositorio
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
+import com.shalomstore.app.ui.componentes.BotonContorno
+import com.shalomstore.app.ui.componentes.BotonDorado
 import com.shalomstore.app.ui.componentes.EfectoMensajes
+import com.shalomstore.app.ui.componentes.IconoEnCirculo
+import com.shalomstore.app.ui.componentes.Separador
+import com.shalomstore.app.ui.componentes.TarjetaShalom
 import com.shalomstore.app.ui.componentes.TituloSeccion
 import com.shalomstore.app.ui.componentes.ViewModelBase
+import com.shalomstore.app.ui.tema.IconosShalom
+import com.shalomstore.app.ui.tema.Paleta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -175,31 +182,39 @@ fun SeccionCopias(snackbar: SnackbarHostState, viewModel: CopiasViewModel = hilt
 
     if (viewModel.puedeHacerCopias) {
         TituloSeccion("Copias de seguridad")
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "La app hace una copia automática por día (guarda las últimas 7). Para tenerla fuera del celular, " +
-                        "tocá “Guardar en…” y elegí Google Drive, o compartila por WhatsApp o mail.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                if (trabajando) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = viewModel::crearAhora, enabled = !trabajando, modifier = Modifier.weight(1f)) { Text("Hacer copia ahora") }
-                    OutlinedButton(
-                        onClick = { abrir.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-                        enabled = !trabajando,
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Restaurar…") }
+        TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(18.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconoEnCirculo(IconosShalom.Nube, tamano = 42.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        "La app hace una copia automática por día (guarda las últimas 7). Para tenerla fuera del celular, " +
+                            "tocá “Guardar en…” y elegí Google Drive, o compartila por WhatsApp o mail.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Paleta.TextoSecundario,
+                    )
                 }
-                lista.take(10).forEachIndexed { indice, copia ->
-                    if (indice > 0) HorizontalDivider()
+                if (trabajando) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Paleta.Oro, trackColor = Paleta.SuperficieMasAlta)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BotonDorado(texto = "Copiar ahora", alTocar = viewModel::crearAhora, habilitado = !trabajando, icono = IconosShalom.Nube, modifier = Modifier.weight(1f))
+                    BotonContorno(
+                        texto = "Restaurar",
+                        alTocar = { abrir.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                        habilitado = !trabajando,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                lista.take(10).forEach { copia ->
+                    Separador()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(Fechas.fechaHora(copia.fecha), style = MaterialTheme.typography.bodyMedium)
+                            Text(Fechas.fechaHora(copia.fecha), style = MaterialTheme.typography.bodyMedium, color = Paleta.Marfil)
                             Text(
                                 "${copia.tipo.etiqueta} · ${tamano(copia.bytes)}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = Paleta.TextoTenue,
                             )
                         }
                         TextButton(onClick = {
@@ -217,12 +232,14 @@ fun SeccionCopias(snackbar: SnackbarHostState, viewModel: CopiasViewModel = hilt
 
     if (viewModel.puedeExportar) {
         TituloSeccion("Planillas para Excel / Google Sheets")
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(vertical = 4.dp)) {
+        TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(vertical = 6.dp, horizontal = 4.dp)) {
+            Column {
                 Planilla.entries.forEachIndexed { indice, planilla ->
-                    if (indice > 0) HorizontalDivider()
-                    Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(planilla.titulo, modifier = Modifier.weight(1f))
+                    if (indice > 0) Separador(Modifier.padding(horizontal = 12.dp))
+                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(imageVector = IconosShalom.Registro, contentDescription = null, tint = Paleta.Oro, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(planilla.titulo, style = MaterialTheme.typography.bodyMedium, color = Paleta.Marfil, modifier = Modifier.weight(1f))
                         TextButton(
                             onClick = {
                                 planillaPendiente = planilla
@@ -242,7 +259,7 @@ fun SeccionCopias(snackbar: SnackbarHostState, viewModel: CopiasViewModel = hilt
             title = { Text("¿Restaurar esta copia?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Copia del ${Fechas.fechaHora(resumen.fecha)} (app ${resumen.versionApp})", fontWeight = FontWeight.Bold)
+                    Text("Copia del ${Fechas.fechaHora(resumen.fecha)} (app ${resumen.versionApp})", style = MaterialTheme.typography.titleSmall)
                     Text("${resumen.clientes} clientes · ${resumen.productos} prendas cargadas")
                     Text("${resumen.prendas} prendas vendidas/apartadas · ${resumen.pagos} pagos · ${resumen.fotos} fotos")
                     Text(

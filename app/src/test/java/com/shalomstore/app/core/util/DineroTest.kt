@@ -33,4 +33,16 @@ class DineroTest {
         val texto = Dinero.formatear(150_050L)
         assertTrue("Formato inesperado: $texto", texto.contains("1.500,50"))
     }
+
+    @Test
+    fun formatosCortosParaTablerosYGraficos() {
+        assertEquals("$ 58.000", Dinero.entero(5_800_000).replace('\u00A0', ' '))
+        assertEquals("$ 1.501", Dinero.entero(150_050).replace('\u00A0', ' '))
+        assertEquals("$ 950", Dinero.compacto(95_000))
+        assertEquals("$ 1,5 mil", Dinero.compacto(150_000))
+        assertEquals("$ 45 mil", Dinero.compacto(4_500_000))
+        assertEquals("$ 1,3 M", Dinero.compacto(125_000_000))
+        assertEquals("$ 12 M", Dinero.compacto(1_200_000_000))
+        assertEquals("-$ 2 mil", Dinero.compacto(-200_000))
+    }
 }

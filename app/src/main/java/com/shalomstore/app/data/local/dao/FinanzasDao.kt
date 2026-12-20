@@ -10,6 +10,7 @@ import com.shalomstore.app.domain.modelo.ProductoVendido
 import com.shalomstore.app.domain.modelo.ResumenPeriodo
 import com.shalomstore.app.domain.modelo.TransmisionResumen
 import com.shalomstore.app.domain.modelo.VarianteStockBajo
+import com.shalomstore.app.domain.modelo.VentaFechada
 import kotlinx.coroutines.flow.Flow
 
 /** Prendas vendidas en el período: apartadas o entregadas (no cuenta canceladas ni devueltas). */
@@ -60,6 +61,10 @@ interface FinanzasDao {
                          AND NOT EXISTS (SELECT 1 FROM costos_productos cp WHERE cp.id = i.productoId AND cp.deleted = 0)), 0) AS prendasSinCosto""",
     )
     fun observarResumen(desde: Long, hasta: Long): Flow<ResumenPeriodo>
+
+    /** Cada prenda vendida con su fecha y monto, para los gráficos (se agrupa en ReglasFinanzas). */
+    @Query("""SELECT i.fechaApartado AS fecha, (i.cantidad * i.precioUnitario - i.descuento) AS monto, i.cantidad AS prendas $VENDIDAS""")
+    fun observarVentasFechadas(desde: Long, hasta: Long): Flow<List<VentaFechada>>
 
     @Query(
         """SELECT COALESCE(i.productoId, i.descripcion) AS clave, MAX(COALESCE(p.nombre, i.descripcion)) AS descripcion,
