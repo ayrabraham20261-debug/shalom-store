@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema de la ventana mientras arranca. El diseño real está en ui/tema (Compose). -->
-    <style name="Theme.ShalomStore" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Ventana negra mientras arranca: sin destellos blancos. El diseño real está en ui/tema (Compose). -->
+    <style name="Theme.ShalomStore" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/negro_profundo</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">@color/oro</item>
+    </style>
 </resources>

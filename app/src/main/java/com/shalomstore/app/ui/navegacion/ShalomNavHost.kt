@@ -1,32 +1,25 @@
 package com.shalomstore.app.ui.navegacion
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -53,11 +46,34 @@ import com.shalomstore.app.ui.inventario.ProductoDetalleScreen
 import com.shalomstore.app.ui.inventario.ProductoFormScreen
 import com.shalomstore.app.ui.usuarios.RegistroScreen
 import com.shalomstore.app.ui.usuarios.UsuarioFormScreen
+import com.shalomstore.app.ui.tema.IconosShalom
 import com.shalomstore.app.ui.usuarios.UsuariosScreen
 
-private data class Pestana(val titulo: String, val icono: ImageVector, val ruta: Any)
-
 private fun nombreDeRuta(ruta: Any): String? = ruta::class.qualifiedName
+
+private typealias Transicion = AnimatedContentTransitionScope<NavBackStackEntry>
+
+/** Entre pestañas se funde suave; al entrar a una pantalla interna, desliza un poco desde el costado. */
+private fun Transicion.entrePestanas(rutas: Set<String>): Boolean =
+    initialState.destination.route in rutas && targetState.destination.route in rutas
+
+private fun Transicion.animacionEntrada(rutas: Set<String>, volviendo: Boolean): EnterTransition =
+    if (entrePestanas(rutas)) {
+        fadeIn(tween(280, delayMillis = 60)) + scaleIn(tween(340, easing = FastOutSlowInEasing), initialScale = 0.985f)
+    } else {
+        fadeIn(tween(280)) + slideInHorizontally(tween(360, easing = FastOutSlowInEasing)) { ancho ->
+            if (volviendo) -ancho / 14 else ancho / 8
+        }
+    }
+
+private fun Transicion.animacionSalida(rutas: Set<String>, volviendo: Boolean): ExitTransition =
+    if (entrePestanas(rutas)) {
+        fadeOut(tween(160))
+    } else {
+        fadeOut(tween(240)) + slideOutHorizontally(tween(360, easing = FastOutSlowInEasing)) { ancho ->
+            if (volviendo) ancho / 8 else -ancho / 14
+        }
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -67,13 +83,16 @@ fun ShalomNavHost(
     alCambiarUsuario: () -> Unit,
     navController: NavHostController = rememberNavController(),
 ) {
-    val pestanas = listOf(
-        Pestana("Inicio", Icons.Filled.Home, RutaInicio),
-        Pestana("Live", Icons.Filled.PlayArrow, RutaLive),
-        Pestana("Clientes", Icons.Filled.Person, RutaClientes),
-        Pestana("Inventario", Icons.Filled.ShoppingCart, RutaInventario),
-        Pestana("Más", Icons.Filled.Menu, RutaMas),
-    )
+    val pestanas = remember {
+        listOf(
+            Pestana("Inicio", IconosShalom.Inicio, RutaInicio),
+            Pestana("Live", IconosShalom.Live, RutaLive),
+            Pestana("Clientes", IconosShalom.Clientes, RutaClientes),
+            Pestana("Inventario", IconosShalom.Percha, RutaInventario),
+            Pestana("Más", IconosShalom.Mas, RutaMas),
+        )
+    }
+    val rutasPestanas = remember(pestanas) { pestanas.mapNotNull { nombreDeRuta(it.ruta) }.toSet() }
     val entrada by navController.currentBackStackEntryAsState()
     val rutaActual = entrada?.destination?.route
     val mostrarBarra = pestanas.any { rutaActual == nombreDeRuta(it.ruta) }
@@ -94,16 +113,11 @@ fun ShalomNavHost(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (mostrarBarra) {
-                NavigationBar {
-                    pestanas.forEach { pestana ->
-                        NavigationBarItem(
-                            selected = rutaActual == nombreDeRuta(pestana.ruta),
-                            onClick = { irAPestana(pestana.ruta) },
-                            icon = { Icon(imageVector = pestana.icono, contentDescription = null) },
-                            label = { Text(pestana.titulo) },
-                        )
-                    }
-                }
+                BarraInferiorShalom(
+                    pestanas = pestanas,
+                    esElegida = { rutaActual == nombreDeRuta(it.ruta) },
+                    alElegir = { irAPestana(it.ruta) },
+                )
             }
         },
     ) { relleno ->
@@ -113,6 +127,10 @@ fun ShalomNavHost(
             modifier = Modifier
                 .padding(relleno)
                 .consumeWindowInsets(relleno),
+            enterTransition = { animacionEntrada(rutasPestanas, volviendo = false) },
+            exitTransition = { animacionSalida(rutasPestanas, volviendo = false) },
+            popEnterTransition = { animacionEntrada(rutasPestanas, volviendo = true) },
+            popExitTransition = { animacionSalida(rutasPestanas, volviendo = true) },
         ) {
             composable<RutaInicio> {
                 InicioScreen(
@@ -217,32 +235,32 @@ fun ShalomNavHost(
                 MasScreen(
                     usuario = if (perfilesActivos) "${sesion.nombre} · ${sesion.rol.etiqueta}" else null,
                     opciones = listOfNotNull(
-                        OpcionMenu("Cajas y cobranzas", "Cajas abiertas, vencidas y deudores", Icons.Filled.Warning) {
+                        OpcionMenu("Cajas y cobranzas", "Cajas abiertas, vencidas y deudores", IconosShalom.Caja) {
                             navController.navigate(RutaCobranzas)
                         }.takeIf { puede(Permiso.REGISTRAR_PAGOS, Permiso.VER_REPORTES) },
-                        OpcionMenu("Reportes", "Ventas, ganancias, lives y lo más vendido", Icons.Filled.Star) {
+                        OpcionMenu("Reportes", "Ventas, ganancias, lives y lo más vendido", IconosShalom.Grafico) {
                             navController.navigate(RutaReportes)
                         }.takeIf { puede(Permiso.VER_REPORTES) },
-                        OpcionMenu("Gastos", "Envíos, publicidad, bolsas y demás gastos", Icons.Filled.DateRange) {
+                        OpcionMenu("Gastos", "Envíos, publicidad, bolsas y demás gastos", IconosShalom.Recibo) {
                             navController.navigate(RutaGastos)
                         }.takeIf { puede(Permiso.GESTIONAR_GASTOS) },
-                        OpcionMenu("Copias de seguridad y planillas", "Copias, restaurar y exportar a Excel", Icons.Filled.Refresh) {
+                        OpcionMenu("Copias de seguridad y planillas", "Copias, restaurar y exportar a Excel", IconosShalom.Nube) {
                             navController.navigate(RutaCopias)
                         }.takeIf { puede(Permiso.HACER_COPIAS, Permiso.VER_REPORTES) },
                         OpcionMenu(
                             "Usuarios y permisos",
                             if (perfilesActivos) "Empleados, PIN y qué puede hacer cada uno" else "Activá los perfiles con PIN para tu equipo",
-                            Icons.Filled.Face,
+                            IconosShalom.Escudo,
                         ) {
                             navController.navigate(RutaUsuarios)
                         }.takeIf { perfilesActivos || puede(Permiso.GESTIONAR_USUARIOS) },
-                        OpcionMenu("Registro de cambios", "Quién anuló, ajustó o cambió cada cosa", Icons.AutoMirrored.Filled.List) {
+                        OpcionMenu("Registro de cambios", "Quién anuló, ajustó o cambió cada cosa", IconosShalom.Registro) {
                             navController.navigate(RutaRegistro)
                         }.takeIf { puede(Permiso.VER_AUDITORIA) },
-                        OpcionMenu("Ajustes", "Datos de la tienda y números de caja", Icons.Filled.Settings) {
+                        OpcionMenu("Ajustes", "Datos de la tienda y números de caja", IconosShalom.Ajustes) {
                             navController.navigate(RutaAjustes)
                         }.takeIf { puede(Permiso.CONFIGURAR_TIENDA) },
-                        OpcionMenu("Cambiar de usuario", "Salir y volver a la pantalla de perfiles", Icons.Filled.Lock, alCambiarUsuario)
+                        OpcionMenu("Cambiar de usuario", "Salir y volver a la pantalla de perfiles", IconosShalom.Candado, alCambiarUsuario)
                             .takeIf { perfilesActivos },
                     ),
                 )

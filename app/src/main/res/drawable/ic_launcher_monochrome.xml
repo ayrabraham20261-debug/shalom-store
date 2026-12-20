@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Versión de un solo color para los íconos temáticos de Android 13 o más. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M54,25 a29,29 0 1,0 0.01,0 z" android:strokeColor="#FF000000" android:strokeWidth="1.8" />
+    <path android:pathData="M65.36 34.75Q59.66 32.56 54.63 32.56Q49.59 32.56 46.77 34.69Q43.95 36.82 43.95 40.57Q43.95 45.14 48.71 47.65Q50.84 48.71 53.37 49.62Q55.91 50.53 58.48 51.65Q61.04 52.78 63.17 54.22Q65.3 55.66 66.61 58.19Q67.93 60.73 67.93 64.64Q67.93 68.55 65.74 71.31Q63.54 74.06 60.45 75.03Q57.35 76 53.22 76Q45.52 76 40.07 72.18L40.39 71.68Q42.45 73.31 45.74 74.34Q49.02 75.37 52.47 75.37Q57.54 75.37 61.14 73.03Q64.73 70.68 64.73 66.11Q64.73 61.1 59.98 58.29Q57.85 57.04 55.31 55.97Q52.78 54.91 50.21 53.75Q47.65 52.59 45.52 51.15Q40.76 48.02 40.76 42.26Q40.76 37.7 43.83 34.85Q46.9 32 53.06 32Q59.23 32 65.61 34.13Z" android:fillColor="#FF000000" />
+</vector>

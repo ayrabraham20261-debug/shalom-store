@@ -8,6 +8,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,15 +16,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
@@ -32,7 +37,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,8 +48,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +59,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -69,7 +73,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shalomstore.app.core.util.Pin
+import com.shalomstore.app.ui.tema.Degradados
+import com.shalomstore.app.ui.tema.Estilos
+import com.shalomstore.app.ui.tema.IconosShalom
+import com.shalomstore.app.ui.tema.Paleta
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -78,8 +87,7 @@ import kotlinx.coroutines.withContext
 // Estructura de pantallas
 // ---------------------------------------------------------------------------------------------
 
-/** Pantalla principal (las de la barra de abajo): barra superior con el color de la marca. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Pantalla principal (las de la barra de abajo): título grande en Italiana sobre el fondo negro. */
 @Composable
 fun PantallaPrincipal(
     titulo: String,
@@ -88,26 +96,40 @@ fun PantallaPrincipal(
     snackbar: SnackbarHostState? = null,
     contenido: @Composable (PaddingValues) -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(text = titulo, fontWeight = FontWeight.Bold) },
-                actions = acciones,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            )
-        },
-        floatingActionButton = botonFlotante,
-        snackbarHost = { if (snackbar != null) SnackbarHost(hostState = snackbar) },
-        content = contenido,
-    )
+    FondoShalom {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 40.dp)) {
+                        Rotulo("Shalom Store", color = Paleta.Oro)
+                        Spacer(Modifier.weight(1f))
+                        Row(verticalAlignment = Alignment.CenterVertically, content = acciones)
+                    }
+                    Text(
+                        text = titulo,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Paleta.Marfil,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    FileteDorado()
+                }
+            },
+            floatingActionButton = botonFlotante,
+            snackbarHost = { if (snackbar != null) SnackbarHost(hostState = snackbar) },
+            content = contenido,
+        )
+    }
 }
 
-/** Pantalla interna: barra superior con flecha para volver. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Pantalla interna: botón redondo para volver y título en Gloock. */
 @Composable
 fun PantallaInterna(
     titulo: String,
@@ -117,22 +139,51 @@ fun PantallaInterna(
     snackbar: SnackbarHostState? = null,
     contenido: @Composable (PaddingValues) -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(text = titulo, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = alVolver) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-                    }
-                },
-                actions = acciones,
-            )
-        },
-        floatingActionButton = botonFlotante,
-        snackbarHost = { if (snackbar != null) SnackbarHost(hostState = snackbar) },
-        content = contenido,
-    )
+    FondoShalom {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BotonRedondo(icono = IconosShalom.Atras, descripcion = "Volver", alTocar = alVolver)
+                    Spacer(Modifier.width(14.dp))
+                    Text(
+                        text = titulo,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Paleta.Marfil,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, content = acciones)
+                }
+            },
+            floatingActionButton = botonFlotante,
+            snackbarHost = { if (snackbar != null) SnackbarHost(hostState = snackbar) },
+            content = contenido,
+        )
+    }
+}
+
+/** Botón redondo con borde dorado sutil (volver, cerrar, acciones de la barra). */
+@Composable
+fun BotonRedondo(icono: ImageVector, descripcion: String, alTocar: () -> Unit, modifier: Modifier = Modifier, tamano: Dp = 42.dp) {
+    Box(
+        modifier = modifier
+            .size(tamano)
+            .clip(CircleShape)
+            .background(Paleta.Superficie)
+            .border(1.dp, Degradados.bordeTarjeta, CircleShape)
+            .clickable(onClick = alTocar),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(imageVector = icono, contentDescription = descripcion, tint = Paleta.OroClaro, modifier = Modifier.size(20.dp))
+    }
 }
 
 /** Muestra abajo los mensajes que manda el ViewModel. */
@@ -146,38 +197,44 @@ fun EfectoMensajes(mensajes: Flow<String>, snackbar: SnackbarHostState) {
 @Composable
 fun CargandoCentro(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+        CircularProgressIndicator(color = Paleta.Oro, trackColor = Paleta.Borde, strokeWidth = 2.dp, modifier = Modifier.size(36.dp))
     }
 }
 
 @Composable
-fun EstadoVacio(titulo: String, texto: String, modifier: Modifier = Modifier) {
+fun EstadoVacio(titulo: String, texto: String, modifier: Modifier = Modifier, icono: ImageVector = IconosShalom.Diamante) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(32.dp),
+            .padding(horizontal = 32.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(text = titulo, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        IconoEnCirculo(icono, tamano = 68.dp)
+        Spacer(Modifier.height(6.dp))
+        Text(text = titulo, style = MaterialTheme.typography.titleLarge, color = Paleta.Marfil, textAlign = TextAlign.Center)
         Text(
             text = texto,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = Paleta.TextoSecundario,
             textAlign = TextAlign.Center,
         )
     }
 }
 
+/** Título de sección: rótulo dorado espaciado y un filete que se desvanece. */
 @Composable
 fun TituloSeccion(texto: String, modifier: Modifier = Modifier) {
-    Text(
-        text = texto,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(top = 8.dp, bottom = 4.dp),
-    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Rotulo(texto, color = Paleta.OroClaro)
+        Spacer(Modifier.width(12.dp))
+        Separador(modifier = Modifier.weight(1f))
+    }
 }
 
 @Composable
@@ -185,39 +242,43 @@ fun FilaDato(etiqueta: String, valor: String, modifier: Modifier = Modifier, des
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 5.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = etiqueta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            text = valor,
-            style = if (destacado) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-            fontWeight = if (destacado) FontWeight.Bold else FontWeight.Normal,
-            textAlign = TextAlign.End,
-            modifier = Modifier.padding(start = 16.dp),
-        )
+        Text(text = etiqueta, style = MaterialTheme.typography.bodyMedium, color = Paleta.TextoSecundario)
+        if (destacado) {
+            TextoDorado(texto = valor, estilo = Estilos.cifraChica, modifier = Modifier.padding(start = 16.dp), alineacion = TextAlign.End)
+        } else {
+            Text(
+                text = valor,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Paleta.Marfil,
+                textAlign = TextAlign.End,
+                modifier = Modifier.padding(start = 16.dp),
+            )
+        }
     }
 }
 
-/** Etiqueta con el número de caja del cliente. */
+/** Número de caja: etiqueta con borde dorado, como la de una prenda de diseñador. */
 @Composable
 fun InsigniaCaja(numero: Int, modifier: Modifier = Modifier, grande: Boolean = false) {
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = modifier,
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Paleta.Superficie)
+            .border(1.dp, Degradados.oroHorizontal, CircleShape)
+            .padding(horizontal = if (grande) 16.dp else 10.dp, vertical = if (grande) 7.dp else 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Caja $numero",
-            style = if (grande) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(
-                horizontal = if (grande) 14.dp else 8.dp,
-                vertical = if (grande) 6.dp else 3.dp,
-            ),
+            text = "CAJA",
+            style = Estilos.rotulo.copy(fontSize = if (grande) 11.sp else 9.sp, letterSpacing = if (grande) 2.sp else 1.5.sp),
+            color = Paleta.OroClaro,
         )
+        Spacer(Modifier.width(if (grande) 8.dp else 5.dp))
+        TextoDorado(texto = numero.toString(), estilo = if (grande) Estilos.cifra else Estilos.cifraChica.copy(fontSize = 15.sp, lineHeight = 18.sp))
     }
 }
 
@@ -285,11 +346,12 @@ fun CampoBusqueda(valor: String, alCambiar: (String) -> Unit, etiqueta: String, 
         value = valor,
         onValueChange = alCambiar,
         placeholder = { Text(etiqueta) },
-        leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = null) },
+        leadingIcon = { Icon(imageVector = IconosShalom.Buscar, contentDescription = null, tint = Paleta.Oro) },
+        shape = CircleShape,
         trailingIcon = {
             if (valor.isNotEmpty()) {
                 IconButton(onClick = { alCambiar("") }) {
-                    Icon(imageVector = Icons.Filled.Clear, contentDescription = "Borrar búsqueda")
+                    Icon(imageVector = IconosShalom.Cerrar, contentDescription = "Borrar búsqueda", tint = Paleta.TextoSecundario)
                 }
             }
         },
@@ -435,15 +497,19 @@ fun iniciales(nombre: String): String =
         .joinToString("") { it.first().uppercase() }
         .ifEmpty { "?" }
 
-/** Foto redonda; si no hay foto, muestra las iniciales. */
+/** Foto redonda con anillo dorado; si no hay foto, muestra las iniciales en dorado. */
 @Composable
 fun FotoRedonda(ruta: String?, nombre: String, modifier: Modifier = Modifier, tamano: Dp = 48.dp) {
     val imagen = rememberImagen(ruta, if (tamano > 64.dp) 512 else 192)
+    val anillo = if (tamano > 64.dp) 2.dp else 1.2.dp
     Box(
         modifier = modifier
             .size(tamano)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .background(Degradados.oro)
+            .padding(anillo)
+            .clip(CircleShape)
+            .background(Brush.linearGradient(listOf(Paleta.SuperficieMasAlta, Paleta.Negro))),
         contentAlignment = Alignment.Center,
     ) {
         if (imagen != null) {
@@ -454,25 +520,25 @@ fun FotoRedonda(ruta: String?, nombre: String, modifier: Modifier = Modifier, ta
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            Text(
-                text = iniciales(nombre),
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                fontWeight = FontWeight.Bold,
-                style = if (tamano > 64.dp) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleSmall,
+            TextoDorado(
+                texto = iniciales(nombre),
+                estilo = if (tamano > 64.dp) Estilos.cifraGrande else Estilos.cifraChica.copy(fontSize = (tamano.value * 0.36f).sp),
             )
         }
     }
 }
 
-/** Foto cuadrada con bordes redondeados (prendas); si no hay foto, muestra un texto corto. */
+/** Foto de prenda con bordes redondeados; sin foto, una percha dorada sobre negro. */
 @Composable
 fun FotoCuadrada(ruta: String?, texto: String, modifier: Modifier = Modifier, tamano: Dp = 56.dp) {
     val imagen = rememberImagen(ruta, if (tamano > 96.dp) 720 else 256)
+    val forma = RoundedCornerShape(if (tamano > 96.dp) 22.dp else 14.dp)
     Box(
         modifier = modifier
             .size(tamano)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer),
+            .clip(forma)
+            .background(Brush.linearGradient(listOf(Paleta.SuperficieMasAlta, Paleta.Negro)))
+            .border(1.dp, Degradados.bordeTarjeta, forma),
         contentAlignment = Alignment.Center,
     ) {
         if (imagen != null) {
@@ -483,12 +549,17 @@ fun FotoCuadrada(ruta: String?, texto: String, modifier: Modifier = Modifier, ta
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            Text(
-                text = texto.take(4),
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.labelLarge,
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                IconoDorado(IconosShalom.Percha, tamano = tamano * 0.38f)
+                if (tamano > 64.dp && texto.isNotBlank()) {
+                    Text(
+                        text = texto.take(6).uppercase(),
+                        style = Estilos.rotulo,
+                        color = Paleta.TextoSecundario,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
         }
     }
 }

@@ -1,34 +1,50 @@
 package com.shalomstore.app.ui.acceso
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -43,8 +59,19 @@ import com.shalomstore.app.domain.repositorio.TiendaRepositorio
 import com.shalomstore.app.ui.componentes.CampoPin
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
+import com.shalomstore.app.ui.componentes.FileteDorado
+import com.shalomstore.app.ui.componentes.FondoShalom
 import com.shalomstore.app.ui.componentes.FotoRedonda
+import com.shalomstore.app.ui.componentes.Rotulo
+import com.shalomstore.app.ui.componentes.TarjetaShalom
+import com.shalomstore.app.ui.componentes.TextoDorado
 import com.shalomstore.app.ui.componentes.ViewModelBase
+import com.shalomstore.app.ui.componentes.aparecer
+import com.shalomstore.app.ui.tema.Degradados
+import com.shalomstore.app.ui.tema.Estilos
+import com.shalomstore.app.ui.tema.IconosShalom
+import com.shalomstore.app.ui.tema.Monograma
+import com.shalomstore.app.ui.tema.Paleta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -83,6 +110,8 @@ class AccesoViewModel @Inject constructor(
         if (_verificando.value) return
         viewModelScope.launch {
             _verificando.value = true
+            // Se limpia antes de probar: si el PIN vuelve a estar mal, el aviso aparece de nuevo (y los puntos tiemblan).
+            _error.value = null
             try {
                 bloque()
                 _error.value = null
@@ -126,29 +155,40 @@ fun AccesoScreen(viewModel: AccesoViewModel = hiltViewModel()) {
     var elegido by remember { mutableStateOf<Usuario?>(null) }
     var recuperando by remember { mutableStateOf(false) }
 
-    Scaffold { relleno ->
+    FondoShalom {
         val lista = perfiles
         if (lista == null) {
-            CargandoCentro(Modifier.padding(relleno))
-            return@Scaffold
+            CargandoCentro(Modifier.fillMaxSize())
+            return@FondoShalom
         }
         Column(
             modifier = Modifier
-                .padding(relleno)
                 .fillMaxSize()
+                .systemBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(nombreTienda, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            Monograma(tamano = 62.dp)
+            Text(
+                text = nombreTienda.uppercase(),
+                style = Estilos.marca.copy(fontSize = 24.sp, letterSpacing = 6.sp),
+                color = Paleta.Champagne,
+                textAlign = TextAlign.Center,
+            )
+            FileteDorado()
             val usuario = elegido?.takeIf { e -> lista.any { it.id == e.id } }
             if (usuario == null) {
-                Text("¿Quién usa el celular?", style = MaterialTheme.typography.titleMedium)
-                lista.chunked(2).forEach { fila ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        fila.forEach { perfil ->
-                            TarjetaPerfil(perfil, Modifier.weight(1f)) {
+                Spacer(Modifier.height(6.dp))
+                Text("¿Quién usa el celular?", style = MaterialTheme.typography.titleLarge, color = Paleta.Marfil)
+                Rotulo("Elegí tu perfil para entrar")
+                Spacer(Modifier.height(4.dp))
+                lista.chunked(2).forEachIndexed { numeroFila, fila ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        fila.forEachIndexed { columna, perfil ->
+                            TarjetaPerfil(perfil, Modifier.weight(1f).aparecer(numeroFila * 2 + columna)) {
                                 viewModel.limpiarError()
                                 elegido = perfil
                             }
@@ -197,18 +237,106 @@ fun AccesoScreen(viewModel: AccesoViewModel = hiltViewModel()) {
 
 @Composable
 private fun TarjetaPerfil(perfil: Usuario, modifier: Modifier = Modifier, alTocar: () -> Unit) {
-    ElevatedCard(modifier = modifier.clickable(onClick = alTocar)) {
+    TarjetaShalom(
+        modifier = modifier,
+        alTocar = alTocar,
+        destacada = perfil.esDueno,
+        relleno = PaddingValues(horizontal = 12.dp, vertical = 20.dp),
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            FotoRedonda(ruta = null, nombre = perfil.nombre, tamano = 56.dp)
-            Text(perfil.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Text(perfil.rol.etiqueta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FotoRedonda(ruta = null, nombre = perfil.nombre, tamano = 60.dp)
+            Text(
+                text = perfil.nombre,
+                style = MaterialTheme.typography.titleMedium,
+                color = Paleta.Marfil,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Rotulo(perfil.rol.etiqueta, color = if (perfil.esDueno) Paleta.Oro else Paleta.TextoSecundario)
         }
+    }
+}
+
+/** Puntos del PIN: se llenan de oro a medida que se escribe; tiemblan si el PIN está mal. */
+@Composable
+private fun PuntosPin(cantidad: Int, error: String?) {
+    val sacudida = remember { Animatable(0f) }
+    LaunchedEffect(error) {
+        if (error != null) {
+            for (x in listOf(16f, -13f, 10f, -7f, 4f, 0f)) sacudida.animateTo(x, tween(45))
+        }
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .height(36.dp)
+            .graphicsLayer { translationX = sacudida.value.dp.toPx() },
+    ) {
+        val total = maxOf(Pin.LARGO_MINIMO, cantidad)
+        repeat(total) { i ->
+            val lleno = i < cantidad
+            val escala by animateFloatAsState(if (lleno) 1f else 0.72f, tween(180), label = "punto")
+            Box(
+                Modifier
+                    .size(16.dp)
+                    .graphicsLayer {
+                        scaleX = escala
+                        scaleY = escala
+                    }
+                    .clip(CircleShape)
+                    .then(
+                        if (lleno) {
+                            Modifier.background(Degradados.oro)
+                        } else {
+                            Modifier.border(1.2.dp, Paleta.Oro.copy(alpha = 0.55f), CircleShape)
+                        },
+                    ),
+            )
+        }
+    }
+}
+
+/** Tecla redonda del teclado: número en Gloock con borde dorado finito. */
+@Composable
+private fun TeclaPin(
+    modifier: Modifier = Modifier,
+    habilitada: Boolean = true,
+    dorada: Boolean = false,
+    descripcion: String? = null,
+    alTocar: () -> Unit,
+    contenido: @Composable () -> Unit,
+) {
+    val interaccion = remember { MutableInteractionSource() }
+    val presionada by interaccion.collectIsPressedAsState()
+    val escala by animateFloatAsState(if (presionada) 0.92f else 1f, tween(120), label = "tecla")
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(74.dp)
+            .graphicsLayer {
+                scaleX = escala
+                scaleY = escala
+                alpha = if (habilitada) 1f else 0.35f
+            }
+            .clip(CircleShape)
+            .background(if (dorada) Degradados.oro else Degradados.tarjeta)
+            .border(1.dp, if (dorada) Degradados.oro else Degradados.bordeTarjeta, CircleShape)
+            .clickable(
+                enabled = habilitada,
+                interactionSource = interaccion,
+                indication = ripple(color = if (dorada) Paleta.SobreOro else Paleta.Oro),
+                role = Role.Button,
+                onClickLabel = descripcion,
+                onClick = alTocar,
+            ),
+    ) {
+        contenido()
     }
 }
 
@@ -222,49 +350,66 @@ private fun TecladoPin(
     alOlvidar: (() -> Unit)?,
 ) {
     var pin by remember(usuario.id) { mutableStateOf("") }
-    FotoRedonda(ruta = null, nombre = usuario.nombre, tamano = 64.dp)
-    Text("Hola, ${usuario.nombre}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-    Text("Poné tu PIN", style = MaterialTheme.typography.bodyMedium)
+    val vibracion = LocalHapticFeedback.current
+    Spacer(Modifier.height(4.dp))
+    FotoRedonda(ruta = null, nombre = usuario.nombre, tamano = 72.dp)
+    Text("Hola, ${usuario.nombre}", style = MaterialTheme.typography.headlineSmall, color = Paleta.Marfil, textAlign = TextAlign.Center)
+    Rotulo("Ingresá tu PIN")
+    PuntosPin(cantidad = pin.length, error = error)
     Text(
-        text = if (pin.isEmpty()) "· · · ·" else "●".repeat(pin.length),
-        fontSize = 28.sp,
-        letterSpacing = 6.sp,
-        modifier = Modifier.height(40.dp),
+        text = error.orEmpty(),
+        color = Paleta.Coral,
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.heightIn(min = 20.dp),
     )
-    if (error != null) {
-        Text(error, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-    }
     Column(
-        modifier = Modifier.widthIn(max = 320.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val teclas = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "Borrar", "0", "Entrar")
-        teclas.chunked(3).forEach { fila ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                fila.forEach { tecla ->
-                    FilledTonalButton(
-                        onClick = {
-                            when (tecla) {
-                                "Borrar" -> pin = pin.dropLast(1)
-                                "Entrar" -> if (Pin.esValido(pin)) {
-                                    alEntrar(pin)
-                                    pin = ""
-                                }
-                                else -> if (pin.length < Pin.LARGO_MAXIMO) pin += tecla
-                            }
-                        },
-                        enabled = !verificando && (tecla != "Entrar" || Pin.esValido(pin)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp),
-                    ) {
-                        Text(tecla, fontSize = if (tecla.length == 1) 22.sp else 14.sp)
+        listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9")).forEach { fila ->
+            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                fila.forEach { numero ->
+                    TeclaPin(habilitada = !verificando, alTocar = {
+                        if (pin.length < Pin.LARGO_MAXIMO) {
+                            vibracion.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            pin += numero
+                        }
+                    }) {
+                        Text(numero, style = Estilos.cifra.copy(fontSize = 28.sp), color = Paleta.Marfil)
                     }
                 }
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
+            TeclaPin(habilitada = !verificando && pin.isNotEmpty(), descripcion = "Borrar", alTocar = { pin = pin.dropLast(1) }) {
+                Text("BORRAR", style = Estilos.rotulo.copy(fontSize = 10.sp, letterSpacing = 1.4.sp), color = Paleta.TextoSecundario)
+            }
+            TeclaPin(habilitada = !verificando, alTocar = {
+                if (pin.length < Pin.LARGO_MAXIMO) {
+                    vibracion.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    pin += "0"
+                }
+            }) {
+                Text("0", style = Estilos.cifra.copy(fontSize = 28.sp), color = Paleta.Marfil)
+            }
+            TeclaPin(
+                habilitada = !verificando && Pin.esValido(pin),
+                dorada = true,
+                descripcion = "Entrar",
+                alTocar = {
+                    if (Pin.esValido(pin)) {
+                        alEntrar(pin)
+                        pin = ""
+                    }
+                },
+            ) {
+                Icon(imageVector = IconosShalom.Check, contentDescription = "Entrar", tint = Paleta.SobreOro, modifier = Modifier.size(28.dp))
+            }
+        }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Spacer(Modifier.height(4.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(onClick = alVolver) { Text("Elegir otro usuario") }
         if (alOlvidar != null) TextButton(onClick = alOlvidar) { Text("¿Olvidaste el PIN?") }
     }
@@ -311,7 +456,7 @@ fun DialogoCodigoRecuperacion(codigo: String, alAceptar: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Si algún día te olvidás tu PIN, con este código vas a poder entrar y poner uno nuevo. Anotalo en papel y guardalo.")
-                Text(codigo, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                TextoDorado(codigo, Estilos.cifra.copy(letterSpacing = 3.sp))
                 Text(
                     "No se vuelve a mostrar. Sin el código ni el PIN no se puede entrar como dueño/a.",
                     style = MaterialTheme.typography.bodySmall,
