@@ -36,7 +36,7 @@ El dorado metálico se pinta con `Degradados.oro` / `oroHorizontal` (`Modifier.d
 |---|---|
 | `PantallaPrincipal` / `PantallaInterna` | Fondo de lujo, título en Italiana, botón redondo para volver |
 | `TarjetaShalom` (`destacada` = brillo dorado) · `TarjetaOro` | Tarjetas con profundidad y borde sutil; se achican al tocarlas |
-| `BotonDorado` · `BotonContorno` · `BotonFlotanteDorado` · `BotonRedondo` | Acción principal, secundaria, flotante y de barra |
+| `BotonDorado` · `BotonContorno` · `BotonPeligro` · `BotonFlotanteDorado` · `BotonRedondo` | Acción principal, secundaria, la que no se deshace (coral), flotante y de barra |
 | `Rotulo` · `TextoDorado` · `CifraAnimada` | Rótulos espaciados, texto en oro, montos que "cuentan" |
 | `Pildora` · `ChipFiltro` · `SelectorSegmentos` | Estados (stock, vencida, bloqueado), filtros y pestañas |
 | `IconoEnCirculo` · `AtajoRedondo` · `TarjetaIndicador` | Íconos con aro dorado, accesos rápidos e indicadores del tablero |
@@ -44,11 +44,24 @@ El dorado metálico se pinta con `Degradados.oro` / `oroHorizontal` (`Modifier.d
 | `LineaTendencia` · `ColumnasVentas` · `BarrasRanking` | Gráficos: tendencia, ventas por hora/día/mes (se tocan) y rankings |
 | `PulsoEnVivo` · `BarraAvance` · `Modifier.aparecer()` | Punto rojo que late, avance de pago, entradas escalonadas |
 
+### Campos, ventanas y avisos (`Campos.kt` y `Ventanas.kt`)
+
+| Pieza | Cómo se ve |
+|---|---|
+| `CampoTexto` · `CampoDinero` · `CampoPin` | Rótulo arriba en mayúsculas espaciadas y caja oscura de esquinas suaves; al escribir se aclara y el borde pasa a oro (coral si hay un error). Los montos llevan el "$" en Gloock dorado |
+| `CampoBusqueda` · `SelectorOpciones` | Buscador en píldora con lupa dorada y cruz para borrar; selector que se ve como campo y abre el menú de la casa |
+| `InterruptorShalom` · `CasillaShalom` · `OpcionShalom` (`FilaOpcion`, `FilaCasilla`) | Cápsula que se llena de oro; casilla que se llena de oro con tilde; aro que se vuelve dorado con un punto de oro |
+| `DialogoShalom` · `DialogoConfirmar` · `DialogoTexto` | Ventana: tarjeta un escalón más clara con filo dorado, ícono en aro, título en Gloock, filete y botones de la casa (uno al lado del otro si los textos son cortos) |
+| `MenuShalom` · `OpcionMenu` | Menú oscuro redondeado, con ícono dorado (coral para eliminar) y tilde en la opción elegida |
+| `AvisoShalom` | Aviso que flota abajo con filo dorado; si el mensaje empieza con ✔ lleva un círculo dorado con tilde |
+
 ## Movimiento
 
 - Bienvenida: el anillo se dibuja, aparece la "S", un reflejo la cruza y se escribe SHALOM STORE (≈2 s, se saltea tocando).
 - Entre pestañas la pantalla se funde; al entrar a una ficha se desliza apenas desde el costado.
 - Las listas aparecen escalonadas; los montos cuentan hasta su valor; el live tiene pulso y reloj.
+- Las ventanas aparecen con un leve acercamiento; los campos se encienden en oro mientras se escribe;
+  interruptores, casillas y opciones cambian con una transición corta.
 
 ## Gráficos
 

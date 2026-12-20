@@ -274,6 +274,53 @@ fun BotonContorno(
     }
 }
 
+/** Botón para algo que no se deshace (eliminar, dar de baja): píldora coral suave, sin gritar. */
+@Composable
+fun BotonPeligro(
+    texto: String,
+    alTocar: () -> Unit,
+    modifier: Modifier = Modifier,
+    icono: ImageVector? = null,
+    habilitado: Boolean = true,
+) {
+    val interaccion = remember { MutableInteractionSource() }
+    val escala = escalaAlPresionar(interaccion, 0.96f)
+    Row(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = escala
+                scaleY = escala
+                alpha = if (habilitado) 1f else 0.4f
+            }
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .background(Paleta.Coral.copy(alpha = 0.14f))
+            .border(1.dp, Paleta.Coral.copy(alpha = 0.7f), CircleShape)
+            .clickable(
+                enabled = habilitado,
+                interactionSource = interaccion,
+                indication = ripple(color = Paleta.Coral),
+                onClick = alTocar,
+            )
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icono != null) {
+            Icon(imageVector = icono, contentDescription = null, tint = Paleta.Coral, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text = texto.uppercase(),
+            style = Estilos.rotulo.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.6.sp),
+            color = Paleta.Coral,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /** Pinta lo que tenga adentro (texto o ícono) con el dorado metálico. */
 fun Modifier.dorado(degradado: Brush = Degradados.oroHorizontal): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }

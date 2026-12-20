@@ -21,13 +21,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -76,6 +71,7 @@ import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.ChipFiltro
 import com.shalomstore.app.ui.componentes.DialogoConfirmar
+import com.shalomstore.app.ui.componentes.DialogoShalom
 import com.shalomstore.app.ui.componentes.DialogoTexto
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.EstadoVacio
@@ -83,6 +79,7 @@ import com.shalomstore.app.ui.componentes.FotoCuadrada
 import com.shalomstore.app.ui.componentes.FotoRedonda
 import com.shalomstore.app.ui.componentes.IconoEnCirculo
 import com.shalomstore.app.ui.componentes.InsigniaCaja
+import com.shalomstore.app.ui.componentes.InterruptorShalom
 import com.shalomstore.app.ui.componentes.PantallaPrincipal
 import com.shalomstore.app.ui.componentes.Pildora
 import com.shalomstore.app.ui.componentes.PulsoEnVivo
@@ -538,7 +535,7 @@ private fun TarjetaLiveEnCurso(transmision: TransmisionResumen) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(forma)
-            .background(Brush.linearGradient(listOf(Color(0xFF2A1012), Color(0xFF140C0C), Color(0xFF0D0C0C))))
+            .background(Degradados.enVivo)
             .border(1.dp, Brush.verticalGradient(listOf(Paleta.RojoLive.copy(alpha = 0.55f), Paleta.Oro.copy(alpha = 0.12f))), forma)
             .padding(20.dp),
     ) {
@@ -709,17 +706,10 @@ private fun TarjetaPrenda(
     TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(18.dp)) {
         EncabezadoPaso(2, "Prenda") {
             Rotulo("Suelta")
-            Switch(
-                checked = formulario.prendaSuelta,
-                onCheckedChange = { alAlternarSuelta() },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Paleta.SobreOro,
-                    checkedTrackColor = Paleta.Oro,
-                    uncheckedThumbColor = Paleta.TextoSecundario,
-                    uncheckedTrackColor = Paleta.Superficie,
-                    uncheckedBorderColor = Paleta.Borde,
-                ),
-                modifier = Modifier.padding(start = 8.dp),
+            InterruptorShalom(
+                activado = formulario.prendaSuelta,
+                alCambiar = { alAlternarSuelta() },
+                modifier = Modifier.padding(start = 10.dp),
             )
         }
         Spacer(Modifier.height(12.dp))
@@ -868,25 +858,22 @@ fun FilaTransmision(transmision: TransmisionResumen, alTocar: () -> Unit) {
 private fun DialogoClienteRapido(alConfirmar: (nombre: String, usuarioTiktok: String) -> Unit, alCancelar: () -> Unit) {
     var nombre by remember { mutableStateOf("") }
     var tiktok by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text("Cliente nuevo") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("El número de caja se asigna solo. Los demás datos los completás después.", style = MaterialTheme.typography.bodySmall)
-                CampoTexto(valor = nombre, alCambiar = { nombre = it }, etiqueta = "Nombre *", mayusculas = KeyboardCapitalization.Words)
-                CampoTexto(
-                    valor = tiktok,
-                    alCambiar = { tiktok = it.removePrefix("@").trim() },
-                    etiqueta = "Usuario de TikTok",
-                    prefijo = "@",
-                    mayusculas = KeyboardCapitalization.None,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { alConfirmar(nombre, tiktok) }, enabled = nombre.isNotBlank()) { Text("Crear") }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
+    DialogoShalom(
+        titulo = "Cliente nuevo",
+        alCerrar = alCancelar,
+        textoConfirmar = "Crear",
+        alConfirmar = { alConfirmar(nombre, tiktok) },
+        confirmarHabilitado = nombre.isNotBlank(),
+        icono = IconosShalom.Persona,
+    ) {
+        Text("El número de caja se asigna solo. Los demás datos los completás después.", style = MaterialTheme.typography.bodySmall)
+        CampoTexto(valor = nombre, alCambiar = { nombre = it }, etiqueta = "Nombre *", mayusculas = KeyboardCapitalization.Words)
+        CampoTexto(
+            valor = tiktok,
+            alCambiar = { tiktok = it.removePrefix("@").trim() },
+            etiqueta = "Usuario de TikTok",
+            prefijo = "@",
+            mayusculas = KeyboardCapitalization.None,
+        )
+    }
 }

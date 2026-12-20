@@ -1,5 +1,6 @@
 package com.shalomstore.app.ui.inicio
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,13 +13,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,16 +30,22 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.core.util.Fechas
+import com.shalomstore.app.domain.modelo.Actividad
+import com.shalomstore.app.domain.modelo.ResumenPeriodo
+import com.shalomstore.app.domain.modelo.TipoActividad
 import com.shalomstore.app.ui.componentes.AtajoRedondo
 import com.shalomstore.app.ui.componentes.BotonContorno
 import com.shalomstore.app.ui.componentes.BotonDorado
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.CifraAnimada
 import com.shalomstore.app.ui.componentes.IconoEnCirculo
+import com.shalomstore.app.ui.componentes.InsigniaCaja
 import com.shalomstore.app.ui.componentes.LineaTendencia
 import com.shalomstore.app.ui.componentes.PantallaPrincipal
+import com.shalomstore.app.ui.componentes.Pildora
 import com.shalomstore.app.ui.componentes.PulsoEnVivo
 import com.shalomstore.app.ui.componentes.Rotulo
+import com.shalomstore.app.ui.componentes.Separador
 import com.shalomstore.app.ui.componentes.TarjetaIndicador
 import com.shalomstore.app.ui.componentes.TarjetaShalom
 import com.shalomstore.app.ui.componentes.TituloSeccion
@@ -43,11 +53,14 @@ import com.shalomstore.app.ui.componentes.aparecer
 import com.shalomstore.app.ui.tema.Estilos
 import com.shalomstore.app.ui.tema.IconosShalom
 import com.shalomstore.app.ui.tema.Paleta
+import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val formatoDiaLargo = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.forLanguageTag("es-AR"))
+private val argentina: Locale = Locale.forLanguageTag("es-AR")
+private val formatoDiaLargo = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", argentina)
+private val formatoMes = DateTimeFormatter.ofPattern("MMMM", argentina)
 
 private fun saludo(hora: Int): String = when (hora) {
     in 5..11 -> "Buen día"
@@ -55,7 +68,10 @@ private fun saludo(hora: Int): String = when (hora) {
     else -> "Buenas noches"
 }
 
-/** Tablero de inicio: lo vendido hoy con la tendencia de la semana, el live y el estado de la tienda. */
+/**
+ * Tablero de inicio: lo vendido hoy con la tendencia de la semana, los accesos rápidos, el live,
+ * la ganancia del mes, los números de la tienda y lo último que pasó.
+ */
 @Composable
 fun InicioScreen(
     alIrAlLive: () -> Unit,
@@ -63,6 +79,8 @@ fun InicioScreen(
     alIrACobranzas: () -> Unit,
     alIrAReportes: () -> Unit,
     alIrAInventario: () -> Unit,
+    alIrAClientes: () -> Unit,
+    alAbrirCliente: (String) -> Unit,
     viewModel: InicioViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -86,13 +104,50 @@ fun InicioScreen(
             if (viewModel.verNumeros) {
                 item { TarjetaVentasHoy(estado, alIrAReportes, Modifier.aparecer(0)) }
             }
-            item { TarjetaLive(estado, viewModel.verNumeros, alIrAlLive, Modifier.aparecer(1)) }
-            if (estado.stockBajo > 0) {
-                item { AvisoStockBajo(estado.stockBajo, alIrAInventario, Modifier.aparecer(2)) }
-            }
-            item { TituloSeccion("La tienda", Modifier.aparecer(2)) }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.aparecer(3)) {
+                // Arriba de todo, para llegar rápido en pleno live.
+                Row(modifier = Modifier.fillMaxWidth().aparecer(1)) {
+                    AtajoRedondo("Modo Live", IconosShalom.Live, alIrAlLive, Modifier.weight(1f))
+                    if (viewModel.puedeCrearClientes) {
+                        AtajoRedondo("Nuevo cliente", IconosShalom.Persona, alNuevoCliente, Modifier.weight(1f))
+                    }
+                    if (irACobranzas != null) {
+                        AtajoRedondo("Cobranzas", IconosShalom.Billetera, irACobranzas, Modifier.weight(1f))
+                    }
+                    if (viewModel.verNumeros) {
+                        AtajoRedondo("Reportes", IconosShalom.Grafico, alIrAReportes, Modifier.weight(1f))
+                    } else {
+                        AtajoRedondo("Inventario", IconosShalom.Percha, alIrAInventario, Modifier.weight(1f))
+                    }
+                }
+            }
+            item { TarjetaLive(estado, viewModel.verNumeros, alIrAlLive, Modifier.aparecer(2)) }
+            estado.mes?.let { mes ->
+                item { TarjetaGananciaMes(mes, alIrAReportes, Modifier.aparecer(3)) }
+            }
+            item { TituloSeccion("La tienda", Modifier.aparecer(3)) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.aparecer(4)) {
+                    TarjetaIndicador(
+                        titulo = "Pedidos de hoy",
+                        valor = estado.pedidosHoy.toString(),
+                        icono = IconosShalom.Etiqueta,
+                        detalle = "Clientes que compraron",
+                        alTocar = irACobranzas,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TarjetaIndicador(
+                        titulo = "Clientes activos",
+                        valor = estado.clientesActivos.toString(),
+                        icono = IconosShalom.Clientes,
+                        detalle = "De ${resumen.clientes} · últimos ${InicioViewModel.DIAS_CLIENTE_ACTIVO} días",
+                        alTocar = alIrAClientes,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.aparecer(5)) {
                     TarjetaIndicador(
                         titulo = "Cajas abiertas",
                         valor = resumen.cajasAbiertas.toString(),
@@ -113,35 +168,18 @@ fun InicioScreen(
                         )
                     } else {
                         TarjetaIndicador(
-                            titulo = "Clientes",
-                            valor = resumen.clientes.toString(),
-                            icono = IconosShalom.Clientes,
-                            detalle = "Con número de caja",
+                            titulo = "Apartadas",
+                            valor = resumen.apartados.toString(),
+                            icono = IconosShalom.Percha,
+                            detalle = "Prendas en las cajas",
+                            alTocar = irACobranzas,
                             modifier = Modifier.weight(1f),
                         )
                     }
                 }
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.aparecer(4)) {
-                    if (viewModel.verNumeros) {
-                        TarjetaIndicador(
-                            titulo = "Clientes",
-                            valor = resumen.clientes.toString(),
-                            icono = IconosShalom.Clientes,
-                            detalle = "Con número de caja",
-                            modifier = Modifier.weight(1f),
-                        )
-                    } else {
-                        TarjetaIndicador(
-                            titulo = "Apartadas",
-                            valor = resumen.apartados.toString(),
-                            icono = IconosShalom.Etiqueta,
-                            detalle = "Prendas en las cajas",
-                            alTocar = irACobranzas,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.aparecer(6)) {
                     TarjetaIndicador(
                         titulo = "Prendas",
                         valor = resumen.productos.toString(),
@@ -150,25 +188,19 @@ fun InicioScreen(
                         alTocar = alIrAInventario,
                         modifier = Modifier.weight(1f),
                     )
+                    TarjetaIndicador(
+                        titulo = "Por agotarse",
+                        valor = estado.stockBajo.toString(),
+                        icono = IconosShalom.Alerta,
+                        detalle = if (estado.stockBajo > 0) "Talles con 1 o menos" else "Todo con stock",
+                        colorValor = if (estado.stockBajo > 0) Paleta.Ambar else null,
+                        alTocar = alIrAInventario,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
-            item { TituloSeccion("Accesos rápidos", Modifier.aparecer(5)) }
-            item {
-                Row(modifier = Modifier.fillMaxWidth().aparecer(6)) {
-                    if (viewModel.puedeCrearClientes) {
-                        AtajoRedondo("Nuevo cliente", IconosShalom.Persona, alNuevoCliente, Modifier.weight(1f))
-                    }
-                    AtajoRedondo("Modo Live", IconosShalom.Live, alIrAlLive, Modifier.weight(1f))
-                    if (irACobranzas != null) {
-                        AtajoRedondo("Cobranzas", IconosShalom.Billetera, irACobranzas, Modifier.weight(1f))
-                    }
-                    if (viewModel.verNumeros) {
-                        AtajoRedondo("Reportes", IconosShalom.Grafico, alIrAReportes, Modifier.weight(1f))
-                    } else {
-                        AtajoRedondo("Inventario", IconosShalom.Percha, alIrAInventario, Modifier.weight(1f))
-                    }
-                }
-            }
+            item { TituloSeccion("Actividad reciente", Modifier.aparecer(7)) }
+            item { TarjetaActividad(estado.actividad, viewModel.verNumeros, alAbrirCliente, Modifier.aparecer(8)) }
         }
     }
 }
@@ -267,21 +299,136 @@ private fun DatoLive(titulo: String, valor: String, modifier: Modifier = Modifie
     }
 }
 
+/** Ganancia del mes (ventas − costo de la ropa vendida − gastos), con el margen. Solo para quien ve ganancias. */
 @Composable
-private fun AvisoStockBajo(cantidad: Int, alTocar: () -> Unit, modifier: Modifier = Modifier) {
-    TarjetaShalom(modifier = modifier.fillMaxWidth(), alTocar = alTocar, relleno = PaddingValues(16.dp)) {
+private fun TarjetaGananciaMes(mes: ResumenPeriodo, alTocar: () -> Unit, modifier: Modifier = Modifier) {
+    val ganancia = mes.ganancia()
+    val margen = if (mes.ventas > 0) (ganancia * 100 / mes.ventas).toInt() else null
+    val color = if (ganancia >= 0) Paleta.Jade else Paleta.Coral
+    TarjetaShalom(modifier = modifier.fillMaxWidth(), alTocar = alTocar, relleno = PaddingValues(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconoEnCirculo(IconosShalom.Alerta, tamano = 40.dp, color = Paleta.Ambar)
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Stock por agotarse", style = MaterialTheme.typography.titleMedium, color = Paleta.Marfil)
+            Rotulo("Ganancia de ${LocalDateTime.now().format(formatoMes)}", color = Paleta.OroClaro, modifier = Modifier.weight(1f))
+            if (margen != null) Pildora(texto = "Margen $margen %", color = color)
+        }
+        Spacer(Modifier.height(6.dp))
+        CifraAnimada(valor = ganancia, formato = Dinero::entero, estilo = Estilos.cifraGrande, dorada = false, color = color)
+        Text(
+            text = "Vendido ${Dinero.entero(mes.ventas)} · ropa ${Dinero.entero(mes.costoVendido)} · gastos ${Dinero.entero(mes.gastos)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = Paleta.TextoSecundario,
+        )
+        if (mes.prendasSinCosto > 0) {
+            Text(
+                text = if (mes.prendasSinCosto == 1) {
+                    "1 prenda vendida no tiene costo cargado: la ganancia real es un poco menor."
+                } else {
+                    "${mes.prendasSinCosto} prendas vendidas no tienen costo cargado: la ganancia real es un poco menor."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = Paleta.Ambar,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}
+
+/** Lo último que pasó en la tienda. Tocando un renglón se abre la ficha del cliente. */
+@Composable
+private fun TarjetaActividad(
+    actividad: List<Actividad>,
+    verMontos: Boolean,
+    alAbrirCliente: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // El reloj avanza solo para que "hace 5 min" no quede viejo.
+    val ahora by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(30_000)
+            value = System.currentTimeMillis()
+        }
+    }
+    TarjetaShalom(modifier = modifier.fillMaxWidth(), relleno = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+        if (actividad.isEmpty()) {
+            Row(modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconoEnCirculo(IconosShalom.Reloj, tamano = 38.dp)
+                Spacer(Modifier.width(12.dp))
                 Text(
-                    if (cantidad == 1) "1 talle o color con 1 unidad o menos" else "$cantidad talles o colores con 1 unidad o menos",
+                    "Todavía no hay movimientos. Acá vas a ver lo último que se apartó, cobró y entregó.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Paleta.TextoSecundario,
                 )
             }
-            Icon(imageVector = IconosShalom.Adelante, contentDescription = null, tint = Paleta.TextoSecundario, modifier = Modifier.size(20.dp))
+        } else {
+            actividad.forEachIndexed { indice, item ->
+                if (indice > 0) Separador()
+                FilaActividad(item, verMontos, ahora, alTocar = { alAbrirCliente(item.clienteId) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilaActividad(item: Actividad, verMontos: Boolean, ahora: Long, alTocar: () -> Unit) {
+    val icono = when (item.tipo) {
+        TipoActividad.APARTADO -> IconosShalom.Etiqueta
+        TipoActividad.PAGO -> IconosShalom.Billetera
+        TipoActividad.REINTEGRO -> IconosShalom.Monedas
+        TipoActividad.ENTREGA -> IconosShalom.Paquete
+    }
+    val accion = when (item.tipo) {
+        TipoActividad.APARTADO -> "Apartó ${item.detalle}"
+        TipoActividad.PAGO -> if (item.detalle.isNotEmpty()) "Pagó con ${item.detalle}" else "Pagó"
+        TipoActividad.REINTEGRO -> if (item.detalle.isNotEmpty()) "Reintegro en ${item.detalle}" else "Reintegro"
+        TipoActividad.ENTREGA -> if (item.detalle.isNotEmpty()) "Entrega · ${item.detalle}" else "Entrega"
+    }
+    val colorMonto = when (item.tipo) {
+        TipoActividad.PAGO -> Paleta.Jade
+        TipoActividad.REINTEGRO -> Paleta.Coral
+        else -> Paleta.Champagne
+    }
+    val monto = item.monto.takeIf { it > 0 && (verMontos || item.tipo != TipoActividad.APARTADO) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClickLabel = "Abrir la ficha de ${item.cliente}", onClick = alTocar)
+            .padding(vertical = 11.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconoEnCirculo(icono, tamano = 38.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.cliente,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Paleta.Marfil,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(Modifier.width(8.dp))
+                InsigniaCaja(numero = item.numeroCaja)
+            }
+            Text(
+                text = accion,
+                style = MaterialTheme.typography.bodySmall,
+                color = Paleta.TextoSecundario,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            if (monto != null) {
+                Text(Dinero.entero(monto), style = Estilos.cifraChica.copy(fontSize = 15.sp, lineHeight = 20.sp), color = colorMonto, maxLines = 1)
+            }
+            Text(
+                text = Fechas.haceCuanto(item.fecha, ahora),
+                style = Estilos.rotulo.copy(fontSize = 10.sp, letterSpacing = 0.6.sp),
+                color = Paleta.TextoTenue,
+                maxLines = 1,
+            )
         }
     }
 }

@@ -36,17 +36,17 @@ import com.shalomstore.app.ui.clientes.ClienteDetalleScreen
 import com.shalomstore.app.ui.clientes.ClienteFormScreen
 import com.shalomstore.app.ui.clientes.ClientesScreen
 import com.shalomstore.app.ui.cobranzas.CobranzasScreen
-import com.shalomstore.app.ui.live.LiveScreen
-import com.shalomstore.app.ui.live.TransmisionScreen
 import com.shalomstore.app.ui.finanzas.GastosScreen
 import com.shalomstore.app.ui.finanzas.ReportesScreen
 import com.shalomstore.app.ui.inicio.InicioScreen
 import com.shalomstore.app.ui.inventario.InventarioScreen
 import com.shalomstore.app.ui.inventario.ProductoDetalleScreen
 import com.shalomstore.app.ui.inventario.ProductoFormScreen
+import com.shalomstore.app.ui.live.LiveScreen
+import com.shalomstore.app.ui.live.TransmisionScreen
+import com.shalomstore.app.ui.tema.IconosShalom
 import com.shalomstore.app.ui.usuarios.RegistroScreen
 import com.shalomstore.app.ui.usuarios.UsuarioFormScreen
-import com.shalomstore.app.ui.tema.IconosShalom
 import com.shalomstore.app.ui.usuarios.UsuariosScreen
 
 private fun nombreDeRuta(ruta: Any): String? = ruta::class.qualifiedName
@@ -139,6 +139,8 @@ fun ShalomNavHost(
                     alIrACobranzas = { navController.navigate(RutaCobranzas) },
                     alIrAReportes = { navController.navigate(RutaReportes) },
                     alIrAInventario = { irAPestana(RutaInventario) },
+                    alIrAClientes = { irAPestana(RutaClientes) },
+                    alAbrirCliente = { id -> navController.navigate(RutaClienteDetalle(id)) },
                 )
             }
 

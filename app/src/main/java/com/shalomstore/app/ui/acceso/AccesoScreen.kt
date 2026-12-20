@@ -6,16 +6,16 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,6 +58,7 @@ import com.shalomstore.app.domain.repositorio.TiendaRepositorio
 import com.shalomstore.app.ui.componentes.CampoPin
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
+import com.shalomstore.app.ui.componentes.DialogoShalom
 import com.shalomstore.app.ui.componentes.FileteDorado
 import com.shalomstore.app.ui.componentes.FondoShalom
 import com.shalomstore.app.ui.componentes.FotoRedonda
@@ -433,44 +433,39 @@ private fun DialogoRecuperar(
     var codigo by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var confirmacion by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text("Recuperar acceso") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Escribí el código de recuperación que anotaste cuando pusiste tu PIN (por ejemplo K7MQ-3XPA).")
-                CampoTexto(valor = codigo, alCambiar = { codigo = it.uppercase() }, etiqueta = "Código de recuperación")
-                CampoPin(valor = pin, alCambiar = { pin = it }, etiqueta = "PIN nuevo")
-                CampoPin(valor = confirmacion, alCambiar = { confirmacion = it }, etiqueta = "Repetí el PIN nuevo")
-                if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { alConfirmar(codigo, pin, confirmacion) }, enabled = !verificando && codigo.isNotBlank()) {
-                Text("Cambiar PIN")
-            }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
+    DialogoShalom(
+        titulo = "Recuperar acceso",
+        alCerrar = alCancelar,
+        textoConfirmar = "Cambiar PIN",
+        alConfirmar = { alConfirmar(codigo, pin, confirmacion) },
+        confirmarHabilitado = !verificando && codigo.isNotBlank(),
+        icono = IconosShalom.Escudo,
+    ) {
+        Text("Escribí el código de recuperación que anotaste cuando pusiste tu PIN (por ejemplo K7MQ-3XPA).")
+        CampoTexto(valor = codigo, alCambiar = { codigo = it.uppercase() }, etiqueta = "Código de recuperación")
+        CampoPin(valor = pin, alCambiar = { pin = it }, etiqueta = "PIN nuevo")
+        CampoPin(valor = confirmacion, alCambiar = { confirmacion = it }, etiqueta = "Repetí el PIN nuevo")
+        if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
+    }
 }
 
 /** Muestra el código de recuperación del dueño/a para que lo anote en papel. */
 @Composable
 fun DialogoCodigoRecuperacion(codigo: String, alAceptar: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = {},
-        title = { Text("Anotá este código") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Si algún día te olvidás tu PIN, con este código vas a poder entrar y poner uno nuevo. Anotalo en papel y guardalo.")
-                TextoDorado(codigo, Estilos.cifra.copy(letterSpacing = 3.sp))
-                Text(
-                    "No se vuelve a mostrar. Sin el código ni el PIN no se puede entrar como dueño/a.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = alAceptar) { Text("Ya lo anoté") } },
-    )
+    DialogoShalom(
+        titulo = "Anotá este código",
+        alCerrar = {},
+        textoConfirmar = "Ya lo anoté",
+        alConfirmar = alAceptar,
+        cerrable = false,
+        icono = IconosShalom.Escudo,
+    ) {
+        Text("Si algún día te olvidás tu PIN, con este código vas a poder entrar y poner uno nuevo. Anotalo en papel y guardalo.")
+        TextoDorado(codigo, Estilos.cifra.copy(letterSpacing = 3.sp))
+        Text(
+            "No se vuelve a mostrar. Sin el código ni el PIN no se puede entrar como dueño/a.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
 }

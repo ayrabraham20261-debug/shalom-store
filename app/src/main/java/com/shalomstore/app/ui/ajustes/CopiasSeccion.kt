@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +43,7 @@ import com.shalomstore.app.domain.repositorio.ExportacionRepositorio
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.ui.componentes.BotonContorno
 import com.shalomstore.app.ui.componentes.BotonDorado
+import com.shalomstore.app.ui.componentes.DialogoShalom
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.IconoEnCirculo
 import com.shalomstore.app.ui.componentes.Separador
@@ -259,31 +259,37 @@ fun SeccionCopias(snackbar: SnackbarHostState, viewModel: CopiasViewModel = hilt
     }
 
     aRestaurar?.let { (_, resumen) ->
-        AlertDialog(
-            onDismissRequest = viewModel::descartarRestauracion,
-            title = { Text("¿Restaurar esta copia?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Copia del ${Fechas.fechaHora(resumen.fecha)} (app ${resumen.versionApp})", style = MaterialTheme.typography.titleSmall)
-                    Text("${resumen.clientes} clientes · ${resumen.productos} prendas cargadas")
-                    Text("${resumen.prendas} prendas vendidas/apartadas · ${resumen.pagos} pagos · ${resumen.fotos} fotos")
-                    Text(
-                        "Todos los datos actuales se reemplazan por los de la copia. Antes se guarda una copia de lo que hay ahora, por las dudas. La app se reinicia al terminar.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            confirmButton = { TextButton(onClick = viewModel::confirmarRestauracion) { Text("Restaurar") } },
-            dismissButton = { TextButton(onClick = viewModel::descartarRestauracion) { Text("Cancelar") } },
-        )
+        DialogoShalom(
+            titulo = "¿Restaurar esta copia?",
+            alCerrar = viewModel::descartarRestauracion,
+            textoConfirmar = "Restaurar",
+            alConfirmar = viewModel::confirmarRestauracion,
+            peligroso = true,
+            icono = IconosShalom.Alerta,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Copia del ${Fechas.fechaHora(resumen.fecha)} (app ${resumen.versionApp})", style = MaterialTheme.typography.titleSmall, color = Paleta.Marfil)
+                Text("${resumen.clientes} clientes · ${resumen.productos} prendas cargadas")
+                Text("${resumen.prendas} prendas vendidas/apartadas · ${resumen.pagos} pagos · ${resumen.fotos} fotos")
+                Text(
+                    "Todos los datos actuales se reemplazan por los de la copia. Antes se guarda una copia de lo que hay ahora, por las dudas. La app se reinicia al terminar.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
     }
     if (reiniciando) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text("Copia restaurada") },
-            text = { Text("La app se va a reiniciar para cargar los datos restaurados.") },
-            confirmButton = { TextButton(onClick = { reiniciarApp(contexto) }) { Text("Reiniciar") } },
-        )
+        DialogoShalom(
+            titulo = "Copia restaurada",
+            alCerrar = {},
+            textoConfirmar = "Reiniciar",
+            alConfirmar = { reiniciarApp(contexto) },
+            cerrable = false,
+            icono = IconosShalom.Check,
+        ) {
+            Text("La app se va a reiniciar para cargar los datos restaurados.")
+        }
     }
 }

@@ -33,7 +33,11 @@
 ## Diseño (ver `docs/05-DISENO.md`)
 - Siempre oscuro: colores de `Paleta`/`Degradados`, tipografías de `Fuentes`/`Estilos`. No usar colores sueltos.
 - Íconos solo de `IconosShalom` (trazo fino 1,5 sobre 24×24). No usar `Icons.*` de Material.
-- Pantallas con `PantallaPrincipal`/`PantallaInterna`; tarjetas `TarjetaShalom`; acciones `BotonDorado`/`BotonContorno`.
+- Pantallas con `PantallaPrincipal`/`PantallaInterna`; tarjetas `TarjetaShalom`; acciones `BotonDorado`/`BotonContorno`
+  (`BotonPeligro` para lo que no se deshace).
+- Campos con `CampoTexto`/`CampoDinero`/`CampoBusqueda`/`SelectorOpciones`/`CampoPin`; ventanas con `DialogoShalom`
+  (o `DialogoConfirmar`/`DialogoTexto`); menús con `MenuShalom`; `InterruptorShalom`, `CasillaShalom`, `FilaOpcion`.
+  No usar `AlertDialog`, `OutlinedTextField`, `Switch`, `Checkbox` ni `RadioButton` de Material.
 - Gráficos con `Graficos.kt`: una serie por gráfico, valores al tocar, barras ordenadas en vez de tortas.
 - Rediseñar = cambiar la vista: no tocar view models, reglas ni base de datos salvo que haga falta un dato nuevo.
 

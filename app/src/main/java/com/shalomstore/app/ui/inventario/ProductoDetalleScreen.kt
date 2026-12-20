@@ -18,16 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,9 +62,13 @@ import com.shalomstore.app.ui.componentes.CampoDinero
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.DialogoConfirmar
+import com.shalomstore.app.ui.componentes.DialogoShalom
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.FilaDato
+import com.shalomstore.app.ui.componentes.FilaOpcion
 import com.shalomstore.app.ui.componentes.FotoPrenda
+import com.shalomstore.app.ui.componentes.MenuShalom
+import com.shalomstore.app.ui.componentes.OpcionMenu
 import com.shalomstore.app.ui.componentes.PantallaInterna
 import com.shalomstore.app.ui.componentes.Pildora
 import com.shalomstore.app.ui.componentes.Rotulo
@@ -180,18 +178,20 @@ fun ProductoDetalleScreen(
                 Spacer(Modifier.width(8.dp))
                 Box {
                     BotonRedondo(icono = IconosShalom.Opciones, descripcion = "Más opciones", alTocar = { menuAbierto = true })
-                    DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                        DropdownMenuItem(
-                            text = { Text(if (datos?.activo == false) "Activar para la venta" else "Pausar (no se vende)") },
-                            onClick = {
+                    MenuShalom(abierto = menuAbierto, alCerrar = { menuAbierto = false }) {
+                        OpcionMenu(
+                            texto = if (datos?.activo == false) "Activar para la venta" else "Pausar (no se vende)",
+                            icono = if (datos?.activo == false) IconosShalom.Check else IconosShalom.Candado,
+                            alTocar = {
                                 menuAbierto = false
                                 viewModel.alternarActivo()
                             },
                         )
-                        DropdownMenuItem(
-                            text = { Text("Eliminar prenda", color = Paleta.Coral) },
-                            leadingIcon = { Icon(imageVector = IconosShalom.Borrar, contentDescription = null, tint = Paleta.Coral) },
-                            onClick = {
+                        OpcionMenu(
+                            texto = "Eliminar prenda",
+                            icono = IconosShalom.Borrar,
+                            peligrosa = true,
+                            alTocar = {
                                 menuAbierto = false
                                 confirmarEliminar = true
                             },
@@ -501,37 +501,30 @@ private fun DialogoIngreso(
     var cantidades by remember { mutableStateOf(mapOf<String, String>()) }
     var costo by remember { mutableStateOf("") }
     var proveedor by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text("Ingreso de mercadería") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("¿Cuántas entraron de cada una?", style = MaterialTheme.typography.bodyMedium)
-                variantes.forEach { variante ->
-                    CampoTexto(
-                        valor = cantidades[variante.id].orEmpty(),
-                        alCambiar = { texto -> cantidades = cantidades + (variante.id to texto.filter(Char::isDigit).take(4)) },
-                        etiqueta = ReglasInventario.textoVariante(variante.talle, variante.color),
-                        teclado = KeyboardType.Number,
-                    )
-                }
-                if (pedirCosto) {
-                    CampoDinero(valor = costo, alCambiar = { costo = it }, etiqueta = "Costo por unidad (opcional)")
-                }
-                CampoTexto(valor = proveedor, alCambiar = { proveedor = it }, etiqueta = "Proveedor (opcional)")
-            }
+    DialogoShalom(
+        titulo = "Ingreso de mercadería",
+        alCerrar = alCancelar,
+        textoConfirmar = "Registrar",
+        alConfirmar = {
+            val numeros = cantidades.mapValues { it.value.toIntOrNull() ?: 0 }.filterValues { it > 0 }
+            alConfirmar(numeros, costo, proveedor)
         },
-        confirmButton = {
-            TextButton(onClick = {
-                val numeros = cantidades.mapValues { it.value.toIntOrNull() ?: 0 }.filterValues { it > 0 }
-                alConfirmar(numeros, costo, proveedor)
-            }) { Text("Registrar") }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
+        icono = IconosShalom.Paquete,
+    ) {
+        Text("¿Cuántas entraron de cada una?")
+        variantes.forEach { variante ->
+            CampoTexto(
+                valor = cantidades[variante.id].orEmpty(),
+                alCambiar = { texto -> cantidades = cantidades + (variante.id to texto.filter(Char::isDigit).take(4)) },
+                etiqueta = ReglasInventario.textoVariante(variante.talle, variante.color),
+                teclado = KeyboardType.Number,
+            )
+        }
+        if (pedirCosto) {
+            CampoDinero(valor = costo, alCambiar = { costo = it }, etiqueta = "Costo por unidad (opcional)")
+        }
+        CampoTexto(valor = proveedor, alCambiar = { proveedor = it }, etiqueta = "Proveedor (opcional)")
+    }
 }
 
 @Composable
@@ -539,40 +532,25 @@ private fun DialogoAjuste(variante: VarianteConStock, alConfirmar: (cantidad: In
     var sumar by remember { mutableStateOf(false) }
     var cantidad by remember { mutableStateOf("") }
     var motivo by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = {
-            Text("Ajustar " + ReglasInventario.textoVariante(variante.talle, variante.color))
+    DialogoShalom(
+        titulo = "Ajustar " + ReglasInventario.textoVariante(variante.talle, variante.color),
+        alCerrar = alCancelar,
+        textoConfirmar = "Ajustar",
+        alConfirmar = {
+            val numero = cantidad.toIntOrNull() ?: 0
+            alConfirmar(if (sumar) numero else -numero, motivo)
         },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Stock actual: ${variante.stock}")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = !sumar, onClick = { sumar = false })
-                    Text("Restar (falla, pérdida…)")
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = sumar, onClick = { sumar = true })
-                    Text("Sumar (apareció, recuento…)")
-                }
-                CampoTexto(
-                    valor = cantidad,
-                    alCambiar = { cantidad = it.filter(Char::isDigit).take(4) },
-                    etiqueta = "Cantidad",
-                    teclado = KeyboardType.Number,
-                )
-                CampoTexto(valor = motivo, alCambiar = { motivo = it }, etiqueta = "Motivo *")
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val numero = cantidad.toIntOrNull() ?: 0
-                    alConfirmar(if (sumar) numero else -numero, motivo)
-                },
-                enabled = (cantidad.toIntOrNull() ?: 0) > 0 && motivo.isNotBlank(),
-            ) { Text("Ajustar") }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
+        confirmarHabilitado = (cantidad.toIntOrNull() ?: 0) > 0 && motivo.isNotBlank(),
+    ) {
+        Text("Stock actual: ${variante.stock}")
+        FilaOpcion(texto = "Restar (falla, pérdida…)", elegida = !sumar, alElegir = { sumar = false })
+        FilaOpcion(texto = "Sumar (apareció, recuento…)", elegida = sumar, alElegir = { sumar = true })
+        CampoTexto(
+            valor = cantidad,
+            alCambiar = { cantidad = it.filter(Char::isDigit).take(4) },
+            etiqueta = "Cantidad",
+            teclado = KeyboardType.Number,
+        )
+        CampoTexto(valor = motivo, alCambiar = { motivo = it }, etiqueta = "Motivo *")
+    }
 }

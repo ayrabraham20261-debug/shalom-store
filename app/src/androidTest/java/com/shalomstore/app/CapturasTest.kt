@@ -70,6 +70,7 @@ class CapturasTest {
                 Thread.sleep(1_500)
             }
             paso("inicio-abajo") { desplazar() }
+            paso("inicio-actividad") { desplazar() }
 
             paso("live") { pestana("Live") }
             paso("live-apartados") { desplazar() }
@@ -84,6 +85,19 @@ class CapturasTest {
                 desplazar(arriba = true)
                 tocar(By.text("Pagos"))
                 desplazar()
+            }
+            // Ventana para cobrar (pagos, señas y reintegros).
+            paso("cliente-cobrar") {
+                desplazar(arriba = true)
+                tocar(boton("Cobrar"))
+                esperar(By.text("Registrar pago"))
+            }
+            volver()
+            volver()
+            // Formulario de cliente nuevo (campos de la casa).
+            paso("cliente-nuevo") {
+                tocar(boton("Nuevo cliente"))
+                esperar(By.text("Nuevo cliente"))
             }
             volver()
 
@@ -102,8 +116,8 @@ class CapturasTest {
                 pestana("Inventario")
                 buscarEnInventario("pollera")
                 mantener(By.text(DatosDeMuestra.PRENDA_APARTADA))
-                esperar(By.text("Eliminar"))
-                tocar(By.text("Eliminar"))
+                esperar(boton("Eliminar"))
+                tocar(boton("Eliminar"))
                 // Tiene prendas apartadas en cajas: no se elimina y avisa por qué.
                 esperar(By.textContains("apartadas"))
                 check(dispositivo.hasObject(By.text(DatosDeMuestra.PRENDA_APARTADA))) { "Se eliminó una prenda apartada" }
@@ -111,10 +125,10 @@ class CapturasTest {
             paso("eliminar-confirmar") {
                 buscarEnInventario("capri")
                 mantener(By.text(DatosDeMuestra.PRENDA_PARA_ELIMINAR))
-                esperar(By.text("Eliminar"))
+                esperar(boton("Eliminar"))
             }
             paso("eliminar-listo") {
-                tocar(By.text("Eliminar"))
+                tocar(boton("Eliminar"))
                 check(dispositivo.wait(Until.gone(By.text(DatosDeMuestra.PRENDA_PARA_ELIMINAR)), 8_000)) { "La prenda no se eliminó" }
                 buscarEnInventario("")
             }
@@ -146,6 +160,15 @@ class CapturasTest {
                 }
                 if (nombre == "cobranzas") paso("cobranzas-deudores") { tocar(By.textStartsWith("Deudores")) }
                 if (nombre == "reportes") paso("reportes-abajo") { desplazar() }
+                if (nombre == "usuarios") {
+                    // Permisos de una vendedora: los interruptores de la casa.
+                    paso("usuario-permisos") {
+                        tocar(By.text("Rocío"))
+                        esperar(By.text("Editar empleado"))
+                        desplazar()
+                    }
+                    volver()
+                }
                 if (opcion != null) {
                     volver()
                     dispositivo.wait(Until.hasObject(marcaMas), 6_000)
@@ -177,6 +200,9 @@ class CapturasTest {
         File(carpeta, "%02d-%s.png".format(numero, nombre)).outputStream().use { imagen.compress(Bitmap.CompressFormat.PNG, 100, it) }
         imagen.recycle()
     }
+
+    /** Los botones de la app escriben su texto en mayúsculas: se buscan sin importar mayúsculas. */
+    private fun boton(texto: String): BySelector = By.text(Pattern.compile("(?i)" + Pattern.quote(texto)))
 
     private fun esperar(selector: BySelector, ms: Long = 15_000) {
         check(dispositivo.wait(Until.hasObject(selector), ms)) { "No apareció $selector" }

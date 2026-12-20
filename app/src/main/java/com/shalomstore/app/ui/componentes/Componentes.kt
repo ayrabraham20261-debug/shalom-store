@@ -27,27 +27,18 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,15 +50,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shalomstore.app.core.util.Pin
 import com.shalomstore.app.ui.tema.Degradados
 import com.shalomstore.app.ui.tema.Estilos
 import com.shalomstore.app.ui.tema.IconosShalom
@@ -117,7 +104,7 @@ fun PantallaPrincipal(
                 }
             },
             floatingActionButton = botonFlotante,
-            snackbarHost = { if (snackbar != null) SnackbarHost(hostState = snackbar) },
+            snackbarHost = { if (snackbar != null) SnackbarHost(hostState = snackbar) { datos -> AvisoShalom(datos.visuals.message) } },
             content = contenido,
         )
     }
@@ -158,7 +145,7 @@ fun PantallaInterna(
                 }
             },
             floatingActionButton = botonFlotante,
-            snackbarHost = { if (snackbar != null) SnackbarHost(hostState = snackbar) },
+            snackbarHost = { if (snackbar != null) SnackbarHost(hostState = snackbar) { datos -> AvisoShalom(datos.visuals.message) } },
             content = contenido,
         )
     }
@@ -274,186 +261,6 @@ fun InsigniaCaja(numero: Int, modifier: Modifier = Modifier, grande: Boolean = f
         Spacer(Modifier.width(if (grande) 8.dp else 5.dp))
         TextoDorado(texto = numero.toString(), estilo = if (grande) Estilos.cifra else Estilos.cifraChica.copy(fontSize = 15.sp, lineHeight = 18.sp))
     }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Campos y selectores
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-fun CampoTexto(
-    valor: String,
-    alCambiar: (String) -> Unit,
-    etiqueta: String,
-    modifier: Modifier = Modifier,
-    teclado: KeyboardType = KeyboardType.Text,
-    mayusculas: KeyboardCapitalization = KeyboardCapitalization.Sentences,
-    unaLinea: Boolean = true,
-    error: String? = null,
-    ayuda: String? = null,
-    prefijo: String? = null,
-    habilitado: Boolean = true,
-) {
-    val textoAbajo = error ?: ayuda
-    OutlinedTextField(
-        value = valor,
-        onValueChange = alCambiar,
-        label = { Text(etiqueta) },
-        modifier = modifier.fillMaxWidth(),
-        enabled = habilitado,
-        singleLine = unaLinea,
-        minLines = if (unaLinea) 1 else 3,
-        isError = error != null,
-        prefix = prefijo?.let { texto -> @Composable { Text(texto) } },
-        supportingText = textoAbajo?.let { texto -> @Composable { Text(texto) } },
-        keyboardOptions = KeyboardOptions(capitalization = mayusculas, keyboardType = teclado),
-    )
-}
-
-/** Campo para montos en pesos. Guarda el texto tal cual lo escribe la persona; se convierte con Dinero.parsear. */
-@Composable
-fun CampoDinero(
-    valor: String,
-    alCambiar: (String) -> Unit,
-    etiqueta: String,
-    modifier: Modifier = Modifier,
-    error: String? = null,
-    ayuda: String? = null,
-    habilitado: Boolean = true,
-) {
-    CampoTexto(
-        valor = valor,
-        alCambiar = { nuevo -> alCambiar(nuevo.filter { it.isDigit() || it == ',' || it == '.' }) },
-        habilitado = habilitado,
-        etiqueta = etiqueta,
-        modifier = modifier,
-        teclado = KeyboardType.Decimal,
-        error = error,
-        ayuda = ayuda,
-        prefijo = "$ ",
-    )
-}
-
-@Composable
-fun CampoBusqueda(valor: String, alCambiar: (String) -> Unit, etiqueta: String, modifier: Modifier = Modifier) {
-    OutlinedTextField(
-        value = valor,
-        onValueChange = alCambiar,
-        placeholder = { Text(etiqueta) },
-        leadingIcon = { Icon(imageVector = IconosShalom.Buscar, contentDescription = null, tint = Paleta.Oro) },
-        shape = CircleShape,
-        trailingIcon = {
-            if (valor.isNotEmpty()) {
-                IconButton(onClick = { alCambiar("") }) {
-                    Icon(imageVector = IconosShalom.Cerrar, contentDescription = "Borrar búsqueda", tint = Paleta.TextoSecundario)
-                }
-            }
-        },
-        singleLine = true,
-        modifier = modifier.fillMaxWidth(),
-    )
-}
-
-/** Lista desplegable para elegir una opción. */
-@Composable
-fun <T> SelectorOpciones(
-    etiqueta: String,
-    opciones: List<T>,
-    seleccion: T?,
-    texto: (T) -> String,
-    alElegir: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    textoVacio: String = "Elegir",
-) {
-    var abierto by remember { mutableStateOf(false) }
-    Box(modifier = modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = seleccion?.let(texto) ?: textoVacio,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(etiqueta) },
-            trailingIcon = { Icon(imageVector = IconosShalom.Abajo, contentDescription = null, tint = Paleta.Oro) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        // Capa transparente arriba del campo: al tocarla se abre el menú.
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clickable { abierto = true },
-        )
-        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            opciones.forEach { opcion ->
-                DropdownMenuItem(
-                    text = { Text(texto(opcion)) },
-                    onClick = {
-                        alElegir(opcion)
-                        abierto = false
-                    },
-                )
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Diálogos
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-fun DialogoConfirmar(
-    titulo: String,
-    texto: String,
-    textoConfirmar: String,
-    alConfirmar: () -> Unit,
-    alCancelar: () -> Unit,
-    peligroso: Boolean = false,
-) {
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text(titulo) },
-        text = { Text(texto) },
-        confirmButton = {
-            TextButton(
-                onClick = alConfirmar,
-                colors = if (peligroso) {
-                    ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                } else {
-                    ButtonDefaults.textButtonColors()
-                },
-            ) { Text(textoConfirmar) }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
-}
-
-/** Diálogo con un campo de texto (por ejemplo, el motivo de una anulación). */
-@Composable
-fun DialogoTexto(
-    titulo: String,
-    etiqueta: String,
-    textoConfirmar: String,
-    alConfirmar: (String) -> Unit,
-    alCancelar: () -> Unit,
-    descripcion: String? = null,
-    obligatorio: Boolean = true,
-) {
-    var texto by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text(titulo) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (descripcion != null) Text(descripcion)
-                CampoTexto(valor = texto, alCambiar = { texto = it }, etiqueta = etiqueta)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { alConfirmar(texto.trim()) }, enabled = !obligatorio || texto.isNotBlank()) {
-                Text(textoConfirmar)
-            }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -622,26 +429,3 @@ fun BotonesFoto(
 
 /** Ícono + texto, para tarjetas de acceso rápido. */
 data class Atajo(val titulo: String, val icono: ImageVector, val alTocar: () -> Unit)
-
-/** Campo para escribir un PIN: solo números y oculto con puntos. */
-@Composable
-fun CampoPin(
-    valor: String,
-    alCambiar: (String) -> Unit,
-    etiqueta: String,
-    modifier: Modifier = Modifier,
-    error: String? = null,
-) {
-    OutlinedTextField(
-        value = valor,
-        onValueChange = { nuevo -> alCambiar(nuevo.filter { it.isDigit() }.take(Pin.LARGO_MAXIMO)) },
-        label = { Text(etiqueta) },
-        modifier = modifier.fillMaxWidth(),
-        singleLine = true,
-        isError = error != null,
-        supportingText = error?.let { texto -> @Composable { Text(texto) } },
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-    )
-}
-

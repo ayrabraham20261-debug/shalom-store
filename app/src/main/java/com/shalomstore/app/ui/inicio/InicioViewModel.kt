@@ -2,11 +2,13 @@ package com.shalomstore.app.ui.inicio
 
 import androidx.lifecycle.viewModelScope
 import com.shalomstore.app.core.modelo.Permiso
+import com.shalomstore.app.domain.modelo.Actividad
 import com.shalomstore.app.domain.modelo.EscalaGrafico
 import com.shalomstore.app.domain.modelo.Periodo
 import com.shalomstore.app.domain.modelo.PuntoVentas
 import com.shalomstore.app.domain.modelo.ResumenPeriodo
 import com.shalomstore.app.domain.modelo.ResumenTienda
+import com.shalomstore.app.domain.modelo.TipoActividad
 import com.shalomstore.app.domain.modelo.TransmisionResumen
 import com.shalomstore.app.domain.reglas.ReglasFinanzas
 import com.shalomstore.app.domain.repositorio.FinanzasRepositorio
@@ -35,6 +37,22 @@ data class InicioUiState(
     val ventasSemana: List<PuntoVentas> = emptyList(),
     /** Talles/colores con 1 unidad o menos. */
     val stockBajo: Int = 0,
+    /** Ventas, costo de lo vendido y gastos del mes (null si no puede ver ganancias). */
+    val mes: ResumenPeriodo? = null,
+    /** Clientes distintos que compraron hoy. */
+    val pedidosHoy: Int = 0,
+    /** Clientes que compraron en los últimos 30 días. */
+    val clientesActivos: Int = 0,
+    /** Lo último que pasó: apartados, pagos y entregas (solo lo que esta persona puede ver). */
+    val actividad: List<Actividad> = emptyList(),
+)
+
+/** Lo que se suma al tablero en el rediseño: ganancia del mes, pedidos, clientes activos y actividad. */
+private data class Extras(
+    val mes: ResumenPeriodo?,
+    val pedidosHoy: Int,
+    val clientesActivos: Int,
+    val actividad: List<Actividad>,
 )
 
 @HiltViewModel
@@ -53,12 +71,17 @@ class InicioViewModel @Inject constructor(
     val verCobranzas: Boolean = actual.puede(Permiso.REGISTRAR_PAGOS) || actual.puede(Permiso.VER_REPORTES)
     val puedeCrearClientes: Boolean = actual.puede(Permiso.GESTIONAR_CLIENTES) || actual.puede(Permiso.VENDER)
 
+    /** La ganancia usa los costos: solo para quien puede verlos (igual que en Reportes). */
+    val verGanancias: Boolean = actual.puede(Permiso.VER_COSTOS_Y_GANANCIAS)
+
     /** Nombre de quien entró con su PIN (vacío si el celular se usa sin perfiles). */
     val nombreUsuario: String = if (actual.usuarioId != null) actual.nombre else ""
 
     private val ahora = System.currentTimeMillis()
     private val rangoHoy = Periodo.HOY.rango(ahora)
+    private val rangoMes = Periodo.MES.rango(ahora)
     private val desdeSemana = ReglasFinanzas.inicioUltimosDias(ahora, 7)
+    private val desdeActivos = ReglasFinanzas.inicioUltimosDias(ahora, DIAS_CLIENTE_ACTIVO)
 
     private val ventasSemana: Flow<List<PuntoVentas>> = if (verNumeros) {
         finanzas.observarVentasFechadas(desdeSemana, rangoHoy.second).map { lista ->
@@ -66,6 +89,23 @@ class InicioViewModel @Inject constructor(
         }
     } else {
         flowOf(emptyList())
+    }
+
+    private val mes: Flow<ResumenPeriodo?> = if (verGanancias) {
+        finanzas.observarResumen(rangoMes.first, rangoMes.second)
+    } else {
+        flowOf(null)
+    }
+
+    private val extras: Flow<Extras> = combine(
+        mes,
+        resumen.observarClientesQueCompraron(rangoHoy.first, rangoHoy.second),
+        resumen.observarClientesQueCompraron(desdeActivos, rangoHoy.second),
+        resumen.observarActividadReciente(LIMITE_ACTIVIDAD),
+    ) { mes, pedidos, activos, actividad ->
+        // Los pagos y reintegros solo los ve quien cobra o mira reportes.
+        val visibles = actividad.filter { verCobranzas || it.tipo == TipoActividad.APARTADO || it.tipo == TipoActividad.ENTREGA }
+        Extras(mes, pedidos, activos, visibles)
     }
 
     /** Números reales leídos de la base de datos del celular; se actualizan solos. */
@@ -80,7 +120,23 @@ class InicioViewModel @Inject constructor(
         },
         ventasSemana,
         finanzas.observarStockBajo(umbral = 1).map { it.size },
-    ) { base, semana, stockBajo ->
-        base.copy(ventasSemana = semana, stockBajo = stockBajo)
+        extras,
+    ) { base, semana, stockBajo, extra ->
+        base.copy(
+            ventasSemana = semana,
+            stockBajo = stockBajo,
+            mes = extra.mes,
+            pedidosHoy = extra.pedidosHoy,
+            clientesActivos = extra.clientesActivos,
+            actividad = extra.actividad,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
+
+    companion object {
+        /** Un cliente está "activo" si compró en estos últimos días. */
+        const val DIAS_CLIENTE_ACTIVO = 30
+
+        /** Cuántos movimientos muestra la actividad reciente. */
+        const val LIMITE_ACTIVIDAD = 6
+    }
 }

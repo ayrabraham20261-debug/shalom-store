@@ -10,14 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,9 +55,13 @@ import com.shalomstore.app.ui.componentes.BotonDorado
 import com.shalomstore.app.ui.componentes.BotonRedondo
 import com.shalomstore.app.ui.componentes.CampoDinero
 import com.shalomstore.app.ui.componentes.CampoTexto
+import com.shalomstore.app.ui.componentes.CasillaShalom
+import com.shalomstore.app.ui.componentes.DialogoShalom
 import com.shalomstore.app.ui.componentes.DialogoTexto
 import com.shalomstore.app.ui.componentes.EstadoVacio
+import com.shalomstore.app.ui.componentes.FilaCasilla
 import com.shalomstore.app.ui.componentes.FilaDato
+import com.shalomstore.app.ui.componentes.FilaOpcion
 import com.shalomstore.app.ui.componentes.IconoEnCirculo
 import com.shalomstore.app.ui.componentes.Pildora
 import com.shalomstore.app.ui.componentes.Rotulo
@@ -310,7 +308,7 @@ private fun PestanaCaja(
                     .padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Checkbox(checked = seleccion.size == apartadas.size, onCheckedChange = { alSeleccionarTodo() }, colors = coloresCasilla())
+                CasillaShalom(marcada = seleccion.size == apartadas.size, alCambiar = { alSeleccionarTodo() })
                 Rotulo("Seleccionar todas", color = Paleta.OroClaro)
             }
             Separador(Modifier.padding(horizontal = 10.dp))
@@ -324,7 +322,7 @@ private fun PestanaCaja(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (alEntregar != null) {
-                    Checkbox(checked = item.id in seleccion, onCheckedChange = { alAlternar(item.id) }, colors = coloresCasilla())
+                    CasillaShalom(marcada = item.id in seleccion, alCambiar = { alAlternar(item.id) })
                 } else {
                     Spacer(Modifier.width(12.dp))
                 }
@@ -364,13 +362,6 @@ private fun PestanaCaja(
         )
     }
 }
-
-@Composable
-private fun coloresCasilla() = CheckboxDefaults.colors(
-    checkedColor = Paleta.Oro,
-    uncheckedColor = Paleta.TextoTenue,
-    checkmarkColor = Paleta.SobreOro,
-)
 
 /** Pagos como una línea de tiempo: verde si entra plata, coral si se devolvió, tachado si se anuló. */
 @Composable
@@ -534,40 +525,40 @@ private fun DialogoPago(
     var metodo by remember { mutableStateOf(MetodoPago.TRANSFERENCIA) }
     var referencia by remember { mutableStateOf("") }
     var nota by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text(if (tipo == TipoPago.PAGO) "Registrar pago" else "Registrar reintegro") },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (saldo > 0) {
-                    Text("Debe ${Dinero.formatear(saldo)}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = tipo == TipoPago.PAGO, onClick = { tipo = TipoPago.PAGO })
-                    Text("Pago / seña")
-                    RadioButton(selected = tipo == TipoPago.REINTEGRO, onClick = { tipo = TipoPago.REINTEGRO })
-                    Text("Le devolví plata")
-                }
-                CampoDinero(valor = monto, alCambiar = { monto = it }, etiqueta = "Monto *")
-                if (saldo > 0 && tipo == TipoPago.PAGO) {
-                    TextButton(onClick = { monto = Dinero.paraEditar(saldo) }) { Text("Paga todo: ${Dinero.formatear(saldo)}") }
-                }
-                SelectorOpciones(
-                    etiqueta = "Medio de pago",
-                    opciones = MetodoPago.entries.toList(),
-                    seleccion = metodo,
-                    texto = { it.etiqueta },
-                    alElegir = { metodo = it },
-                )
-                CampoTexto(valor = referencia, alCambiar = { referencia = it }, etiqueta = "N° de operación (opcional)")
-                CampoTexto(valor = nota, alCambiar = { nota = it }, etiqueta = "Nota (opcional)")
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { alConfirmar(tipo, monto, metodo, referencia, nota) }, enabled = monto.isNotBlank()) { Text("Guardar") }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
+    DialogoShalom(
+        titulo = if (tipo == TipoPago.PAGO) "Registrar pago" else "Registrar reintegro",
+        alCerrar = alCancelar,
+        textoConfirmar = "Guardar",
+        alConfirmar = { alConfirmar(tipo, monto, metodo, referencia, nota) },
+        confirmarHabilitado = monto.isNotBlank(),
+        icono = IconosShalom.Billetera,
+    ) {
+        if (saldo > 0) {
+            Text("Debe ${Dinero.formatear(saldo)}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FilaOpcion(texto = "Pago / seña", elegida = tipo == TipoPago.PAGO, alElegir = { tipo = TipoPago.PAGO }, modifier = Modifier.weight(1f))
+            FilaOpcion(
+                texto = "Le devolví plata",
+                elegida = tipo == TipoPago.REINTEGRO,
+                alElegir = { tipo = TipoPago.REINTEGRO },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        CampoDinero(valor = monto, alCambiar = { monto = it }, etiqueta = "Monto *")
+        if (saldo > 0 && tipo == TipoPago.PAGO) {
+            TextButton(onClick = { monto = Dinero.paraEditar(saldo) }) { Text("Paga todo: ${Dinero.formatear(saldo)}") }
+        }
+        SelectorOpciones(
+            etiqueta = "Medio de pago",
+            opciones = MetodoPago.entries.toList(),
+            seleccion = metodo,
+            texto = { it.etiqueta },
+            alElegir = { metodo = it },
+        )
+        CampoTexto(valor = referencia, alCambiar = { referencia = it }, etiqueta = "N° de operación (opcional)")
+        CampoTexto(valor = nota, alCambiar = { nota = it }, etiqueta = "Nota (opcional)")
+    }
 }
 
 @Composable
@@ -585,80 +576,65 @@ private fun DialogoEntrega(
     var seguimiento by remember { mutableStateOf("") }
     var direccion by remember { mutableStateOf(direccionCliente) }
     var nota by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text("Entregar $prendas prendas") },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Total de las prendas: ${Dinero.formatear(total)}")
-                if (saldoActual > 0) {
-                    Text(
-                        text = "Atención: el cliente todavía debe ${Dinero.formatear(saldoActual)}.",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                TipoEntrega.entries.forEach { opcion ->
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { tipo = opcion }) {
-                        RadioButton(selected = tipo == opcion, onClick = { tipo = opcion })
-                        Text(opcion.etiqueta)
-                    }
-                }
-                if (tipo == TipoEntrega.ENVIO) {
-                    CampoDinero(valor = costoEnvio, alCambiar = { costoEnvio = it }, etiqueta = "Costo del envío que paga el cliente")
-                    CampoTexto(valor = empresa, alCambiar = { empresa = it }, etiqueta = "Correo / empresa (opcional)")
-                    CampoTexto(valor = seguimiento, alCambiar = { seguimiento = it }, etiqueta = "Código de seguimiento (opcional)")
-                    CampoTexto(valor = direccion, alCambiar = { direccion = it }, etiqueta = "Dirección *")
-                }
-                CampoTexto(valor = nota, alCambiar = { nota = it }, etiqueta = "Nota (opcional)")
-            }
+    DialogoShalom(
+        titulo = "Entregar $prendas prendas",
+        alCerrar = alCancelar,
+        textoConfirmar = "Confirmar",
+        alConfirmar = {
+            alConfirmar(
+                DatosEntrega(
+                    tipo = tipo,
+                    costoEnvio = if (tipo == TipoEntrega.ENVIO) Dinero.parsear(costoEnvio) ?: 0 else 0,
+                    empresa = empresa,
+                    codigoSeguimiento = seguimiento,
+                    direccion = if (tipo == TipoEntrega.ENVIO) direccion else "",
+                    nota = nota,
+                ),
+            )
         },
-        confirmButton = {
-            TextButton(onClick = {
-                alConfirmar(
-                    DatosEntrega(
-                        tipo = tipo,
-                        costoEnvio = if (tipo == TipoEntrega.ENVIO) Dinero.parsear(costoEnvio) ?: 0 else 0,
-                        empresa = empresa,
-                        codigoSeguimiento = seguimiento,
-                        direccion = if (tipo == TipoEntrega.ENVIO) direccion else "",
-                        nota = nota,
-                    ),
-                )
-            }) { Text("Confirmar") }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
+        icono = IconosShalom.Paquete,
+    ) {
+        Text("Total de las prendas: ${Dinero.formatear(total)}")
+        if (saldoActual > 0) {
+            Text(
+                text = "Atención: el cliente todavía debe ${Dinero.formatear(saldoActual)}.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        TipoEntrega.entries.forEach { opcion ->
+            FilaOpcion(texto = opcion.etiqueta, elegida = tipo == opcion, alElegir = { tipo = opcion })
+        }
+        if (tipo == TipoEntrega.ENVIO) {
+            CampoDinero(valor = costoEnvio, alCambiar = { costoEnvio = it }, etiqueta = "Costo del envío que paga el cliente")
+            CampoTexto(valor = empresa, alCambiar = { empresa = it }, etiqueta = "Correo / empresa (opcional)")
+            CampoTexto(valor = seguimiento, alCambiar = { seguimiento = it }, etiqueta = "Código de seguimiento (opcional)")
+            CampoTexto(valor = direccion, alCambiar = { direccion = it }, etiqueta = "Dirección *")
+        }
+        CampoTexto(valor = nota, alCambiar = { nota = it }, etiqueta = "Nota (opcional)")
+    }
 }
 
 @Composable
 private fun DialogoDevolucion(item: ItemCajaVista, alConfirmar: (volverAlStock: Boolean, motivo: String) -> Unit, alCancelar: () -> Unit) {
     var volverAlStock by remember { mutableStateOf(true) }
     var motivo by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text("Registrar devolución") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${item.descripcion} · ${Dinero.formatear(item.total())}")
-                Text(
-                    "La prenda deja de sumar en la cuenta. Si le devolviste plata, registralo después como reintegro.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                if (item.varianteId != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { volverAlStock = !volverAlStock }) {
-                        Checkbox(checked = volverAlStock, onCheckedChange = { volverAlStock = it })
-                        Text("Vuelve al stock (está en condiciones)")
-                    }
-                }
-                CampoTexto(valor = motivo, alCambiar = { motivo = it }, etiqueta = "Motivo *")
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { alConfirmar(volverAlStock && item.varianteId != null, motivo) }, enabled = motivo.isNotBlank()) {
-                Text("Registrar")
-            }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
+    DialogoShalom(
+        titulo = "Registrar devolución",
+        alCerrar = alCancelar,
+        textoConfirmar = "Registrar",
+        alConfirmar = { alConfirmar(volverAlStock && item.varianteId != null, motivo) },
+        confirmarHabilitado = motivo.isNotBlank(),
+        icono = IconosShalom.Paquete,
+    ) {
+        Text("${item.descripcion} · ${Dinero.formatear(item.total())}", color = Paleta.Marfil)
+        Text(
+            "La prenda deja de sumar en la cuenta. Si le devolviste plata, registralo después como reintegro.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (item.varianteId != null) {
+            FilaCasilla(texto = "Vuelve al stock (está en condiciones)", marcada = volverAlStock, alCambiar = { volverAlStock = it })
+        }
+        CampoTexto(valor = motivo, alCambiar = { motivo = it }, etiqueta = "Motivo *")
+    }
 }

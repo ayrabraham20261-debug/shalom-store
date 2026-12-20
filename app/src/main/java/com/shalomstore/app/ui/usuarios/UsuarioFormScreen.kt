@@ -4,14 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +37,7 @@ import com.shalomstore.app.ui.componentes.CampoPin
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.EfectoMensajes
+import com.shalomstore.app.ui.componentes.InterruptorShalom
 import com.shalomstore.app.ui.componentes.PantallaInterna
 import com.shalomstore.app.ui.componentes.SelectorOpciones
 import com.shalomstore.app.ui.componentes.Separador
@@ -187,10 +189,11 @@ fun UsuarioFormScreen(alVolver: () -> Unit, viewModel: UsuarioFormViewModel = hi
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (viewModel.puedeDar(permiso)) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Switch(
-                                checked = permiso in form.permisos,
-                                onCheckedChange = { viewModel.alternarPermiso(permiso) },
-                                enabled = viewModel.puedeDar(permiso),
+                            Spacer(Modifier.width(12.dp))
+                            InterruptorShalom(
+                                activado = permiso in form.permisos,
+                                alCambiar = { viewModel.alternarPermiso(permiso) },
+                                habilitado = viewModel.puedeDar(permiso),
                             )
                         }
                     }
@@ -211,7 +214,8 @@ fun UsuarioFormScreen(alVolver: () -> Unit, viewModel: UsuarioFormViewModel = hi
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Switch(checked = form.activo, onCheckedChange = viewModel::cambiarActivo)
+                    Spacer(Modifier.width(12.dp))
+                    InterruptorShalom(activado = form.activo, alCambiar = viewModel::cambiarActivo)
                 }
             }
 

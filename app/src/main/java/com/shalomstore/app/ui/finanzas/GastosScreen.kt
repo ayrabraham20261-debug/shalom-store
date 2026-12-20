@@ -13,14 +13,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,10 +40,12 @@ import com.shalomstore.app.domain.modelo.Periodo
 import com.shalomstore.app.domain.repositorio.FinanzasRepositorio
 import com.shalomstore.app.ui.componentes.BarrasRanking
 import com.shalomstore.app.ui.componentes.BotonFlotanteDorado
+import com.shalomstore.app.ui.componentes.BotonPeligro
 import com.shalomstore.app.ui.componentes.CampoDinero
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.ChipFiltro
 import com.shalomstore.app.ui.componentes.CifraAnimada
+import com.shalomstore.app.ui.componentes.DialogoShalom
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.EstadoVacio
 import com.shalomstore.app.ui.componentes.FilaRanking
@@ -230,37 +228,32 @@ private fun DialogoGasto(
     var descripcion by remember { mutableStateOf(gasto?.descripcion.orEmpty()) }
     var monto by remember { mutableStateOf(gasto?.monto?.let(Dinero::paraEditar).orEmpty()) }
     var metodo by remember { mutableStateOf(gasto?.metodo ?: MetodoPago.EFECTIVO) }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text(if (gasto == null) "Nuevo gasto" else "Editar gasto") },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelectorOpciones(
-                    etiqueta = "Categoría",
-                    opciones = CategoriaGasto.entries.toList(),
-                    seleccion = categoria,
-                    texto = { it.etiqueta },
-                    alElegir = { categoria = it },
-                )
-                CampoTexto(valor = descripcion, alCambiar = { descripcion = it }, etiqueta = "¿En qué? *")
-                CampoDinero(valor = monto, alCambiar = { monto = it }, etiqueta = "Monto *")
-                SelectorOpciones(
-                    etiqueta = "Medio de pago",
-                    opciones = MetodoPago.entries.toList(),
-                    seleccion = metodo,
-                    texto = { it.etiqueta },
-                    alElegir = { metodo = it },
-                )
-                if (alBorrar != null) {
-                    TextButton(onClick = alBorrar) { Text("Borrar este gasto", color = MaterialTheme.colorScheme.error) }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { alGuardar(categoria, descripcion, monto, metodo) }, enabled = descripcion.isNotBlank() && monto.isNotBlank()) {
-                Text("Guardar")
-            }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
+    DialogoShalom(
+        titulo = if (gasto == null) "Nuevo gasto" else "Editar gasto",
+        alCerrar = alCancelar,
+        textoConfirmar = "Guardar",
+        alConfirmar = { alGuardar(categoria, descripcion, monto, metodo) },
+        confirmarHabilitado = descripcion.isNotBlank() && monto.isNotBlank(),
+        icono = IconosShalom.Recibo,
+    ) {
+        SelectorOpciones(
+            etiqueta = "Categoría",
+            opciones = CategoriaGasto.entries.toList(),
+            seleccion = categoria,
+            texto = { it.etiqueta },
+            alElegir = { categoria = it },
+        )
+        CampoTexto(valor = descripcion, alCambiar = { descripcion = it }, etiqueta = "¿En qué? *")
+        CampoDinero(valor = monto, alCambiar = { monto = it }, etiqueta = "Monto *")
+        SelectorOpciones(
+            etiqueta = "Medio de pago",
+            opciones = MetodoPago.entries.toList(),
+            seleccion = metodo,
+            texto = { it.etiqueta },
+            alElegir = { metodo = it },
+        )
+        if (alBorrar != null) {
+            BotonPeligro(texto = "Borrar este gasto", alTocar = alBorrar, icono = IconosShalom.Borrar, modifier = Modifier.fillMaxWidth())
+        }
+    }
 }

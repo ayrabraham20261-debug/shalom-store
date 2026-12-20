@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -48,6 +46,8 @@ import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.FilaDato
 import com.shalomstore.app.ui.componentes.FotoRedonda
 import com.shalomstore.app.ui.componentes.InsigniaCaja
+import com.shalomstore.app.ui.componentes.MenuShalom
+import com.shalomstore.app.ui.componentes.OpcionMenu
 import com.shalomstore.app.ui.componentes.PantallaInterna
 import com.shalomstore.app.ui.componentes.Pildora
 import com.shalomstore.app.ui.componentes.Rotulo
@@ -132,17 +132,20 @@ fun ClienteDetalleScreen(
                 Spacer(Modifier.width(8.dp))
                 Box {
                     BotonRedondo(icono = IconosShalom.Opciones, descripcion = "Más opciones", alTocar = { menuAbierto = true })
-                    DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                        DropdownMenuItem(
-                            text = { Text(if (datos?.estado == EstadoCliente.BLOQUEADO) "Desbloquear" else "Bloquear (no paga)") },
-                            onClick = {
+                    MenuShalom(abierto = menuAbierto, alCerrar = { menuAbierto = false }) {
+                        OpcionMenu(
+                            texto = if (datos?.estado == EstadoCliente.BLOQUEADO) "Desbloquear" else "Bloquear (no paga)",
+                            icono = IconosShalom.Candado,
+                            alTocar = {
                                 menuAbierto = false
                                 viewModel.alternarBloqueo()
                             },
                         )
-                        DropdownMenuItem(
-                            text = { Text("Dar de baja") },
-                            onClick = {
+                        OpcionMenu(
+                            texto = "Dar de baja",
+                            icono = IconosShalom.Borrar,
+                            peligrosa = true,
+                            alTocar = {
                                 menuAbierto = false
                                 confirmarBaja = true
                             },

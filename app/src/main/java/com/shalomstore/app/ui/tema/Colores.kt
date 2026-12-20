@@ -68,6 +68,12 @@ object Degradados {
 
     /** Velo inferior para escribir sobre fotos. */
     val veloFoto: Brush = Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC050506)))
+
+    /** Ventanas emergentes y avisos: un escalón más claro que las tarjetas, para que floten sobre la pantalla. */
+    val ventana: Brush = Brush.verticalGradient(listOf(Color(0xFF1E1D23), Color(0xFF131216)))
+
+    /** Tarjeta del live en curso: negro con un resplandor rojo apagado. */
+    val enVivo: Brush = Brush.linearGradient(listOf(Color(0xFF2A1012), Color(0xFF140C0C), Color(0xFF0D0C0C)))
 }
 
 internal val EsquemaShalom = darkColorScheme(

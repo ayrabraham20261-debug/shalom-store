@@ -13,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +41,7 @@ import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.FotoRedonda
 import com.shalomstore.app.ui.componentes.InsigniaCaja
+import com.shalomstore.app.ui.componentes.InterruptorShalom
 import com.shalomstore.app.ui.componentes.PantallaInterna
 import com.shalomstore.app.ui.componentes.TarjetaShalom
 import com.shalomstore.app.ui.componentes.ViewModelBase
@@ -309,9 +309,9 @@ private fun TarjetaNumeroCaja(estado: FormClienteEstado, alCambiar: ((FormClient
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(
-                    checked = estado.usarNumeroManual,
-                    onCheckedChange = { marcado -> alCambiar { it.copy(usarNumeroManual = marcado) } },
+                InterruptorShalom(
+                    activado = estado.usarNumeroManual,
+                    alCambiar = { marcado -> alCambiar { it.copy(usarNumeroManual = marcado) } },
                 )
             }
             if (estado.usarNumeroManual) {

@@ -14,6 +14,7 @@ Cada etapa termina con: código revisado, pruebas automáticas, **APK generado p
 | 7 | Usuarios, PIN y permisos (en el celular) | ✅ Lista |
 | 8 | Cuentas y sincronización entre celulares (Firebase) | 🟡 Motor listo y probado · falta conectar Firebase |
 | D | Rediseño visual de lujo (negro, oro y champagne) | ✅ Listo · ver [05 · Identidad visual](05-DISENO.md) |
+| D2 | Rediseño premium: segunda vuelta, pantalla por pantalla | 🟡 En curso · pasos 1 y 2 de 9 listos |
 | 9 | Pulido final y versión firmada | Pendiente (después de probar en celulares reales) |
 
 > El orden cambió respecto del plan original: primero se hizo todo lo que funciona en un solo celular
@@ -64,18 +65,49 @@ Cada etapa termina con: código revisado, pruebas automáticas, **APK generado p
 
 ## Rediseño visual (D) ✅
 Pedido: identidad de **lujo tecnológico y boutique internacional**, sin cambiar funciones ni arquitectura.
-- **D1 · Identidad y base:** paleta negro/oro/champagne siempre oscura, tipografías Italiana, Gloock y Outfit,
+- **Parte 1 · Identidad y base:** paleta negro/oro/champagne siempre oscura, tipografías Italiana, Gloock y Outfit,
   41 íconos propios, monograma (también ícono de la app y del arranque), bienvenida animada, barra inferior
   propia, transiciones, pantalla de perfiles y PIN con teclado redondo.
-- **D2 · Inicio, clientes e inventario:** tablero con vendido hoy y tendencia de 7 días, tarjetas de clientes con
+- **Parte 2 · Inicio, clientes e inventario:** tablero con vendido hoy y tendencia de 7 días, tarjetas de clientes con
   saldo, ficha con avance de pago, vidriera de prendas con fotos 4:5 y ficha con portada grande.
-- **D3 · Live, pagos y deudas:** estudio del live con pulso y reloj, pasos numerados y sugerencias con foto;
+- **Parte 3 · Live, pagos y deudas:** estudio del live con pulso y reloj, pasos numerados y sugerencias con foto;
   caja, pagos e historial con selector dorado; cobranzas con resumen y recordatorio por WhatsApp.
-- **D4 · Gastos, ganancias, usuarios y ajustes:** columnas de ventas por hora/día/mes, ganancia y barras por
+- **Parte 4 · Gastos, ganancias, usuarios y ajustes:** columnas de ventas por hora/día/mes, ganancia y barras por
   categoría; menú Más, ajustes, equipo, registro en línea de tiempo, copias y formularios.
 - Consulta nueva de ventas por fecha (sin cambiar tablas: la base sigue en la versión 1) y reglas de agrupado con pruebas.
 - Capturas automáticas en un emulador de GitHub Actions con una tienda de muestra (Android 14 y 11).
 - Arreglo: "Cambiar de usuario" ya no puede quedar pisado por una actualización atrasada de la sesión.
+
+## Rediseño premium (D2) 🟡
+Pedido: que la app se vea como una aplicación comercial de lujo (negro profundo, dorado metálico y champagne),
+**sin perder ninguna función**, sin cambiar reglas del negocio ni la base de datos y paso a paso, con aprobación del plan.
+
+| Paso | Qué se hace | Estado |
+|---|---|---|
+| 1 | Análisis del proyecto y propuesta | ✅ Aprobado el 20/12/2026 |
+| 2 | Piezas base (campos, ventanas, interruptores, casillas, avisos y menús) e Inicio nuevo | ✅ Versión 0.8.2 |
+| 3 | Inventario y prendas | Pendiente |
+| 4 | Clientes y cajas | Pendiente |
+| 5 | Modo Live | Pendiente |
+| 6 | Pagos, deudas y entregas (con la pantalla nueva "Entregas y envíos") | Pendiente |
+| 7 | Gastos, reportes y configuración (sincronización y preferencias) | Pendiente |
+| 8 | Unificar detalles visuales y animaciones | Pendiente |
+| 9 | Pruebas completas y compilación final | Pendiente |
+
+**Paso 2 · Piezas base e Inicio (0.8.2)**
+- Campos de texto de la casa: rótulo arriba en mayúsculas espaciadas y caja oscura que se enciende en oro al escribir
+  (también el buscador, los selectores y los campos de PIN). Así cambian todos los formularios de una vez.
+- Las 15 ventanas emergentes (cobrar, entregar, devolución, ingreso de mercadería, ajuste de stock, gasto, cliente nuevo
+  en el live, PIN, recuperación, copias y confirmaciones) pasan a una sola ventana de la casa: tarjeta oscura con filo
+  dorado, título en Gloock, botones dorados y coral para lo que no se puede deshacer.
+- Interruptores, casillas y opciones propios; avisos propios (tarjeta que flota abajo); menús oscuros con íconos.
+- Inicio: accesos rápidos arriba de todo; **ganancia del mes** (solo para quien puede ver ganancias, igual que en
+  Reportes); **pedidos de hoy** (clientes que compraron hoy); **clientes activos** (compraron en los últimos 30 días);
+  "Por agotarse" como tarjeta; **actividad reciente** (apartados, pagos y entregas; tocando uno se abre la ficha).
+  Los pagos de la actividad solo los ve quien cobra o mira reportes.
+- Datos: dos lecturas nuevas (clientes que compraron y actividad reciente), sin tocar tablas: la base sigue en la versión 1.
+- Pruebas nuevas: actividad reciente y "hace cuánto" (87 pruebas en total). Capturas nuevas: actividad, ventana de cobro,
+  cliente nuevo y permisos; la tienda de muestra suma un envío.
 
 ## Etapa 8 · Cuentas y sincronización entre celulares
 **Parte 1 · Motor de sincronización ✅** (no necesita Firebase)

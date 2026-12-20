@@ -4,12 +4,15 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import com.shalomstore.app.core.modelo.CategoriaGasto
+import com.shalomstore.app.core.modelo.EstadoItem
 import com.shalomstore.app.core.modelo.MetodoPago
 import com.shalomstore.app.core.modelo.Rol
+import com.shalomstore.app.core.modelo.TipoEntrega
 import com.shalomstore.app.core.modelo.TipoFoto
 import com.shalomstore.app.core.modelo.TipoPago
 import com.shalomstore.app.depuracion.AccesoDepuracion
 import com.shalomstore.app.domain.modelo.DatosCliente
+import com.shalomstore.app.domain.modelo.DatosEntrega
 import com.shalomstore.app.domain.modelo.DatosGasto
 import com.shalomstore.app.domain.modelo.DatosProducto
 import com.shalomstore.app.domain.modelo.DatosUsuario
@@ -129,6 +132,16 @@ object DatosDeMuestra {
         d.ventas().registrarPago(clientesCreados[0].id, TipoPago.PAGO, 60_000_00, MetodoPago.TRANSFERENCIA, "", "Seña del live")
         d.ventas().registrarPago(clientesCreados[1].id, TipoPago.PAGO, 118_000_00, MetodoPago.MERCADO_PAGO, "", "")
         d.ventas().registrarPago(clientesCreados[3].id, TipoPago.PAGO, 20_000_00, MetodoPago.EFECTIVO, "", "")
+
+        // Martina ya pagó todo: sus prendas salen por envío.
+        val prendasMartina = d.ventas().observarItemsDeCliente(clientesCreados[1].id).first()
+            .filter { it.estado == EstadoItem.APARTADO }
+            .map { it.id }
+        d.ventas().crearEntrega(
+            clientesCreados[1].id,
+            prendasMartina,
+            DatosEntrega(TipoEntrega.ENVIO, costoEnvio = 4_500_00, empresa = "Moto", direccion = "Av. Mitre 1234, Quilmes"),
+        )
 
         // Gastos de la semana
         val gastos = listOf(

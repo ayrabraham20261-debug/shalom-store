@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +39,7 @@ import com.shalomstore.app.ui.componentes.BotonFlotanteDorado
 import com.shalomstore.app.ui.componentes.CampoPin
 import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
+import com.shalomstore.app.ui.componentes.DialogoShalom
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.EstadoVacio
 import com.shalomstore.app.ui.componentes.FotoRedonda
@@ -239,39 +238,33 @@ private fun DialogoActivar(alConfirmar: (String, String, String) -> Unit, alCanc
     var nombre by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var confirmacion by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text("Tu perfil de dueño/a") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CampoTexto(valor = nombre, alCambiar = { nombre = it }, etiqueta = "Tu nombre")
-                CampoPin(valor = pin, alCambiar = { pin = it }, etiqueta = "PIN (4 a 6 números)")
-                CampoPin(valor = confirmacion, alCambiar = { confirmacion = it }, etiqueta = "Repetí el PIN")
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { alConfirmar(nombre, pin, confirmacion) }, enabled = nombre.isNotBlank() && pin.isNotEmpty()) {
-                Text("Activar")
-            }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
+    DialogoShalom(
+        titulo = "Tu perfil de dueño/a",
+        alCerrar = alCancelar,
+        textoConfirmar = "Activar",
+        alConfirmar = { alConfirmar(nombre, pin, confirmacion) },
+        confirmarHabilitado = nombre.isNotBlank() && pin.isNotEmpty(),
+        icono = IconosShalom.Corona,
+    ) {
+        CampoTexto(valor = nombre, alCambiar = { nombre = it }, etiqueta = "Tu nombre")
+        CampoPin(valor = pin, alCambiar = { pin = it }, etiqueta = "PIN (4 a 6 números)")
+        CampoPin(valor = confirmacion, alCambiar = { confirmacion = it }, etiqueta = "Repetí el PIN")
+    }
 }
 
 @Composable
 private fun DialogoCambiarPin(usuario: Usuario, alConfirmar: (String, String) -> Unit, alCancelar: () -> Unit) {
     var pin by remember { mutableStateOf("") }
     var confirmacion by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text("PIN de ${usuario.nombre}") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CampoPin(valor = pin, alCambiar = { pin = it }, etiqueta = "PIN nuevo")
-                CampoPin(valor = confirmacion, alCambiar = { confirmacion = it }, etiqueta = "Repetí el PIN nuevo")
-            }
-        },
-        confirmButton = { TextButton(onClick = { alConfirmar(pin, confirmacion) }, enabled = pin.isNotEmpty()) { Text("Guardar") } },
-        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
-    )
+    DialogoShalom(
+        titulo = "PIN de ${usuario.nombre}",
+        alCerrar = alCancelar,
+        textoConfirmar = "Guardar",
+        alConfirmar = { alConfirmar(pin, confirmacion) },
+        confirmarHabilitado = pin.isNotEmpty(),
+        icono = IconosShalom.Candado,
+    ) {
+        CampoPin(valor = pin, alCambiar = { pin = it }, etiqueta = "PIN nuevo")
+        CampoPin(valor = confirmacion, alCambiar = { confirmacion = it }, etiqueta = "Repetí el PIN nuevo")
+    }
 }

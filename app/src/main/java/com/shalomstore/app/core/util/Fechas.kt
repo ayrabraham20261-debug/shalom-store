@@ -26,6 +26,27 @@ object Fechas {
     fun paraArchivo(ms: Long, zona: ZoneId = ZoneId.systemDefault()): String =
         formatoArchivo.format(Instant.ofEpochMilli(ms).atZone(zona))
 
+    private val formatoDiaMes = DateTimeFormatter.ofPattern("dd/MM", argentina)
+
+    /**
+     * Cuándo pasó algo, dicho como en una charla: "recién", "hace 5 min", "hoy 10:20", "ayer 18:30",
+     * "12/12" (este año) o "12/12/2025" (años anteriores).
+     */
+    fun haceCuanto(ms: Long, ahora: Long, zona: ZoneId = ZoneId.systemDefault()): String {
+        val minutos = (ahora - ms) / 60_000
+        if (minutos < 1) return "recién"
+        if (minutos < 60) return "hace $minutos min"
+        val momento = Instant.ofEpochMilli(ms).atZone(zona)
+        val hoy = Instant.ofEpochMilli(ahora).atZone(zona).toLocalDate()
+        val dia = momento.toLocalDate()
+        return when {
+            dia == hoy -> "hoy ${formatoHora.format(momento)}"
+            dia == hoy.minusDays(1) -> "ayer ${formatoHora.format(momento)}"
+            dia.year == hoy.year -> formatoDiaMes.format(momento)
+            else -> formatoFecha.format(momento)
+        }
+    }
+
     /** Días completos transcurridos entre dos momentos. */
     fun diasEntre(desde: Long, hasta: Long): Long = (hasta - desde) / MS_POR_DIA
 
