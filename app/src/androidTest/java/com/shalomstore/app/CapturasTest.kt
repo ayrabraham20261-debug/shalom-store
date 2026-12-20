@@ -213,14 +213,20 @@ class CapturasTest {
         check(cerrarAvisosDelSistema() && dispositivo.wait(Until.hasObject(selector), ms)) { "No apareció $selector" }
     }
 
-    /** Si el sistema muestra que una app "no responde", toca "Esperar". Devuelve si había algún aviso. */
+    /**
+     * Si el sistema muestra que una app "no responde": si es otra app (el lanzador del emulador) se cierra;
+     * si fuera la nuestra, se espera. Devuelve si había algún aviso.
+     */
     private fun cerrarAvisosDelSistema(): Boolean {
         var habia = false
         repeat(4) {
-            val aviso = dispositivo.hasObject(By.textContains("isn't responding")) || dispositivo.hasObject(By.textContains("no responde"))
-            if (!aviso) return habia
+            val aviso = dispositivo.findObject(By.textContains("isn't responding"))
+                ?: dispositivo.findObject(By.textContains("no responde"))
+                ?: return habia
             habia = true
-            (dispositivo.findObject(By.text("Wait")) ?: dispositivo.findObject(By.text("Esperar")))?.click()
+            val esLaApp = aviso.text.orEmpty().contains("SHALOM", ignoreCase = true)
+            val opciones = if (esLaApp) listOf("Wait", "Esperar") else listOf("Close app", "Cerrar app", "Cerrar aplicación")
+            opciones.firstNotNullOfOrNull { dispositivo.findObject(By.text(it)) }?.click()
             Thread.sleep(1_500)
         }
         return habia

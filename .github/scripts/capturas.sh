@@ -11,6 +11,8 @@ adb shell settings put system screen_off_timeout 1800000 || true
 adb shell svc power stayon true || true
 adb shell input keyevent KEYCODE_WAKEUP || true
 adb shell wm dismiss-keyguard || true
+# El emulador de GitHub es lento y a veces el lanzador del sistema "no responde": que no muestre esos avisos.
+adb shell settings put global hide_error_dialogs 1 || true
 
 adb install -r "$APP"
 adb install -r "$PRUEBA"
