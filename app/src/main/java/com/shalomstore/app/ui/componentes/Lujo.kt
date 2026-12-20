@@ -49,6 +49,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -184,35 +185,45 @@ fun BotonDorado(
 ) {
     val interaccion = remember { MutableInteractionSource() }
     val escala = escalaAlPresionar(interaccion, 0.96f)
+    val colorContenido = if (habilitado) Paleta.SobreOro else Paleta.TextoTenue
     Row(
         modifier = modifier
             .graphicsLayer {
                 scaleX = escala
                 scaleY = escala
-                alpha = if (habilitado) 1f else 0.4f
             }
             .heightIn(min = 52.dp)
             .clip(CircleShape)
-            .background(Degradados.oroHorizontal)
+            .then(
+                if (habilitado) {
+                    Modifier.background(Degradados.oroHorizontal)
+                } else {
+                    Modifier
+                        .background(Paleta.SuperficieAlta)
+                        .border(1.dp, Paleta.Borde, CircleShape)
+                },
+            )
             .clickable(
                 enabled = habilitado,
                 interactionSource = interaccion,
                 indication = ripple(color = Paleta.SobreOro),
                 onClick = alTocar,
             )
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icono != null) {
-            Icon(imageVector = icono, contentDescription = null, tint = Paleta.SobreOro, modifier = Modifier.size(20.dp))
+            Icon(imageVector = icono, contentDescription = null, tint = colorContenido, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
         }
         Text(
             text = texto.uppercase(),
             style = Estilos.rotulo.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 1.8.sp),
-            color = Paleta.SobreOro,
+            color = colorContenido,
             maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -257,6 +268,8 @@ fun BotonContorno(
             style = Estilos.rotulo.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.6.sp),
             color = Paleta.OroClaro,
             maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -495,22 +508,17 @@ fun AtajoRedondo(titulo: String, icono: ImageVector, alTocar: () -> Unit, modifi
 /** Botón flotante: píldora dorada con brillo, para la acción principal de una lista. */
 @Composable
 fun BotonFlotanteDorado(texto: String, icono: ImageVector, alTocar: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.drawBehind {
-            drawRoundRect(
-                brush = Brush.radialGradient(
-                    listOf(Paleta.Oro.copy(alpha = 0.35f), Color.Transparent),
-                    center = center,
-                    radius = size.width * 0.75f,
-                ),
-                topLeft = Offset(-size.width * 0.1f, -size.height * 0.2f),
-                size = androidx.compose.ui.geometry.Size(size.width * 1.2f, size.height * 1.4f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height),
-            )
-        },
-    ) {
-        BotonDorado(texto = texto, alTocar = alTocar, icono = icono)
-    }
+    BotonDorado(
+        texto = texto,
+        alTocar = alTocar,
+        icono = icono,
+        modifier = modifier.shadow(
+            elevation = 14.dp,
+            shape = CircleShape,
+            ambientColor = Paleta.Oro,
+            spotColor = Paleta.Oro,
+        ),
+    )
 }
 
 /** Etiqueta chiquita tipo píldora (stock, estado, cantidad de prendas). */

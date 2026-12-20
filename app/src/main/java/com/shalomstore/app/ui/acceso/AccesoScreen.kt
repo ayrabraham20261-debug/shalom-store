@@ -315,6 +315,8 @@ private fun TeclaPin(
     val interaccion = remember { MutableInteractionSource() }
     val presionada by interaccion.collectIsPressedAsState()
     val escala by animateFloatAsState(if (presionada) 0.92f else 1f, tween(120), label = "tecla")
+    // La tecla dorada (Entrar) solo se enciende cuando el PIN está completo; si no, queda oscura.
+    val enOro = dorada && habilitada
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -322,15 +324,15 @@ private fun TeclaPin(
             .graphicsLayer {
                 scaleX = escala
                 scaleY = escala
-                alpha = if (habilitada) 1f else 0.35f
+                alpha = if (habilitada || dorada) 1f else 0.35f
             }
             .clip(CircleShape)
-            .background(if (dorada) Degradados.oro else Degradados.tarjeta)
-            .border(1.dp, if (dorada) Degradados.oro else Degradados.bordeTarjeta, CircleShape)
+            .background(if (enOro) Degradados.oro else Degradados.tarjeta)
+            .border(1.dp, if (enOro) Degradados.oro else Degradados.bordeTarjeta, CircleShape)
             .clickable(
                 enabled = habilitada,
                 interactionSource = interaccion,
-                indication = ripple(color = if (dorada) Paleta.SobreOro else Paleta.Oro),
+                indication = ripple(color = if (enOro) Paleta.SobreOro else Paleta.Oro),
                 role = Role.Button,
                 onClickLabel = descripcion,
                 onClick = alTocar,
@@ -404,7 +406,12 @@ private fun TecladoPin(
                     }
                 },
             ) {
-                Icon(imageVector = IconosShalom.Check, contentDescription = "Entrar", tint = Paleta.SobreOro, modifier = Modifier.size(28.dp))
+                Icon(
+                    imageVector = IconosShalom.Check,
+                    contentDescription = "Entrar",
+                    tint = if (!verificando && Pin.esValido(pin)) Paleta.SobreOro else Paleta.TextoTenue,
+                    modifier = Modifier.size(28.dp),
+                )
             }
         }
     }

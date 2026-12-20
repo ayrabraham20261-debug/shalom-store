@@ -197,15 +197,20 @@ fun SeccionCopias(snackbar: SnackbarHostState, viewModel: CopiasViewModel = hilt
                 if (trabajando) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Paleta.Oro, trackColor = Paleta.SuperficieMasAlta)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BotonDorado(texto = "Copiar ahora", alTocar = viewModel::crearAhora, habilitado = !trabajando, icono = IconosShalom.Nube, modifier = Modifier.weight(1f))
-                    BotonContorno(
-                        texto = "Restaurar",
-                        alTocar = { abrir.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-                        habilitado = !trabajando,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                BotonDorado(
+                    texto = "Hacer una copia ahora",
+                    alTocar = viewModel::crearAhora,
+                    habilitado = !trabajando,
+                    icono = IconosShalom.Nube,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                BotonContorno(
+                    texto = "Restaurar una copia",
+                    alTocar = { abrir.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                    habilitado = !trabajando,
+                    icono = IconosShalom.Reloj,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 lista.take(10).forEach { copia ->
                     Separador()
                     Row(verticalAlignment = Alignment.CenterVertically) {

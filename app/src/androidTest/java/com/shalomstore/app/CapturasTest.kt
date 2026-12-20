@@ -48,8 +48,11 @@ class CapturasTest {
         Log.i("Capturas", "Datos cargados; abriendo la app")
 
         ActivityScenario.launch(MainActivity::class.java).use {
-            Thread.sleep(1_400)
-            capturar("bienvenida")
+            // La bienvenida dura unos 2 segundos: se sacan tres cuadros seguidos.
+            repeat(3) { cuadro ->
+                capturar("bienvenida-${cuadro + 1}")
+                Thread.sleep(450)
+            }
             dispositivo.wait(Until.gone(By.text("SHALOM")), 15_000)
             paso("perfiles") {
                 esperar(By.text("¿Quién usa el celular?"))
@@ -59,35 +62,45 @@ class CapturasTest {
                 tocar(By.text(DatosDeMuestra.DUENA))
                 esperar(By.text(Pattern.compile("(?i)ingresá tu pin")))
                 DatosDeMuestra.PIN_DUENA.take(2).forEach { tocar(By.text(it.toString())) }
-                Thread.sleep(400)
             }
             paso("inicio") {
                 DatosDeMuestra.PIN_DUENA.drop(2).forEach { tocar(By.text(it.toString())) }
                 tocar(By.desc("Entrar"))
                 esperar(By.text("Inventario"))
-                Thread.sleep(1_800)
+                Thread.sleep(1_500)
             }
             paso("inicio-abajo") { desplazar() }
 
             paso("live") { pestana("Live") }
-            paso("live-transmision") { tocar(By.text("Live de los jueves")) }
-            volver()
+            paso("live-apartados") { desplazar() }
 
             paso("clientes") { pestana("Clientes") }
-            paso("cliente-detalle") { tocar(By.text("Valentina Gómez")) }
-            paso("cliente-detalle-abajo") { desplazar() }
+            paso("cliente-detalle") {
+                tocar(By.text("Valentina Gómez"))
+                esperar(By.text("Caja 1"))
+            }
+            paso("cliente-caja") { desplazar() }
+            paso("cliente-pagos") {
+                desplazar(arriba = true)
+                tocar(By.text("Pagos"))
+                desplazar()
+            }
             volver()
 
             paso("inventario") { pestana("Inventario") }
             paso("inventario-abajo") { desplazar() }
             paso("producto-detalle") {
                 desplazar(arriba = true)
-                tocar(By.text("Vestido satinado Milán"))
+                tocar(By.text("Blazer oversize Roma"))
+                esperar(By.text("BLA-002"))
             }
+            paso("producto-detalle-abajo") { desplazar() }
             volver()
 
-            paso("mas") { pestana("Más") }
+            // Menú Más: cada opción se abre desde el menú y se vuelve.
+            val marcaMas = By.text("Datos de la tienda y números de caja")
             for ((nombre, opcion) in listOf(
+                "mas" to null,
                 "cobranzas" to "Cajas y cobranzas",
                 "reportes" to "Reportes",
                 "gastos" to "Gastos",
@@ -97,12 +110,24 @@ class CapturasTest {
                 "ajustes" to "Ajustes",
             )) {
                 paso(nombre) {
-                    if (!dispositivo.hasObject(By.text(opcion))) pestana("Más")
-                    if (!dispositivo.wait(Until.hasObject(By.text(opcion)), 3_000)) desplazar()
-                    tocar(By.text(opcion))
+                    if (!dispositivo.hasObject(marcaMas)) {
+                        pestana("Más")
+                        esperar(marcaMas)
+                    }
+                    if (opcion != null) {
+                        val objetivo = By.text(opcion)
+                        if (!dispositivo.wait(Until.hasObject(objetivo), 3_000)) desplazar()
+                        tocar(objetivo)
+                        check(dispositivo.wait(Until.gone(marcaMas), 8_000)) { "No se abrió $opcion" }
+                        Thread.sleep(1_200)
+                    }
                 }
+                if (nombre == "cobranzas") paso("cobranzas-deudores") { tocar(By.textStartsWith("Deudores")) }
                 if (nombre == "reportes") paso("reportes-abajo") { desplazar() }
-                volver()
+                if (opcion != null) {
+                    volver()
+                    dispositivo.wait(Until.hasObject(marcaMas), 6_000)
+                }
             }
         }
         File(carpeta, "pasos.txt").writeText(registro.toString())
@@ -114,7 +139,7 @@ class CapturasTest {
         Log.i("Capturas", "Paso: $nombre")
         try {
             accion()
-            Thread.sleep(700)
+            Thread.sleep(1_600)
             capturar(nombre)
             registro.appendLine("OK    $nombre")
         } catch (e: Throwable) {
@@ -137,15 +162,16 @@ class CapturasTest {
 
     private fun tocar(selector: BySelector) {
         esperar(selector, 8_000)
-        dispositivo.findObject(selector).click()
-        Thread.sleep(600)
+        val objeto = dispositivo.findObject(selector) ?: error("Desapareció $selector")
+        objeto.click()
+        Thread.sleep(700)
     }
 
     /** Toca la pestaña de la barra inferior (el texto más abajo en la pantalla). */
     private fun pestana(texto: String) {
         esperar(By.text(texto), 8_000)
         dispositivo.findObjects(By.text(texto)).maxByOrNull { it.visibleBounds.top }!!.click()
-        Thread.sleep(1_200)
+        Thread.sleep(1_800)
     }
 
     private fun desplazar(arriba: Boolean = false) {

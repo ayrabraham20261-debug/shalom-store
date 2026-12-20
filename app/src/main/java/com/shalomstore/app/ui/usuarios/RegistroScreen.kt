@@ -92,7 +92,7 @@ fun RegistroScreen(alVolver: () -> Unit, viewModel: RegistroViewModel = hiltView
             ) {
                 item {
                     Rotulo(
-                        "Últimos ${RegistroViewModel.LIMITE} cambios · del más nuevo al más viejo",
+                        "Los ${RegistroViewModel.LIMITE} cambios más recientes",
                         modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
                     )
                 }

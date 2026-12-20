@@ -340,6 +340,7 @@ private fun PestanaCaja(
                         color = Paleta.TextoTenue,
                     )
                 }
+                Spacer(Modifier.width(10.dp))
                 Text(Dinero.formatear(item.total()), style = Estilos.cifraChica.copy(fontSize = 15.sp), color = Paleta.Champagne)
                 if (alCancelar != null) {
                     Spacer(Modifier.width(6.dp))
@@ -502,6 +503,7 @@ private fun PestanaHistorial(
                             color = if (entregado) Paleta.Jade else Paleta.Coral,
                         )
                     }
+                    Spacer(Modifier.width(10.dp))
                     Text(Dinero.formatear(item.total()), style = Estilos.cifraChica.copy(fontSize = 15.sp), color = Paleta.Champagne)
                     if (alDevolver != null && entregado) {
                         Spacer(Modifier.width(6.dp))
