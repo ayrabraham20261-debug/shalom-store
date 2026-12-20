@@ -114,7 +114,6 @@ class GastosViewModel @Inject constructor(
 /** null = gasto nuevo; si no, el gasto que se edita. */
 private data class EdicionGasto(val gasto: GastoVista?)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GastosScreen(alVolver: () -> Unit, viewModel: GastosViewModel = hiltViewModel()) {
     val periodo by viewModel.periodo.collectAsStateWithLifecycle()
