@@ -71,6 +71,7 @@ class CapturasTest {
             }
             paso("inicio-abajo") { desplazar() }
             paso("inicio-actividad") { desplazar() }
+            paso("inicio-actividad-abajo") { desplazar() }
 
             paso("live") { pestana("Live") }
             paso("live-apartados") { desplazar() }
