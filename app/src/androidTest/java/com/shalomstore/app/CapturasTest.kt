@@ -147,6 +147,7 @@ class CapturasTest {
             )) {
                 paso(nombre) {
                     if (!dispositivo.hasObject(marcaMas)) {
+                        hastaLaBarra("Más")
                         pestana("Más")
                         esperar(marcaMas)
                     }
@@ -222,10 +223,19 @@ class CapturasTest {
         Thread.sleep(1_800)
     }
 
+    /** Mantiene apretado un segundo y medio: en un emulador lento, el "toque largo" corto a veces se toma como toque. */
     private fun mantener(selector: BySelector) {
         esperar(selector, 8_000)
-        (dispositivo.findObject(selector) ?: error("Desapareció $selector")).longClick()
+        (dispositivo.findObject(selector) ?: error("Desapareció $selector")).click(1_500L)
         Thread.sleep(900)
+    }
+
+    /** Vuelve atrás hasta que aparezca la barra de abajo (por si un paso anterior quedó en otra pantalla). */
+    private fun hastaLaBarra(texto: String) {
+        repeat(3) {
+            if (dispositivo.hasObject(By.text(texto))) return
+            volver()
+        }
     }
 
     /** Escribe en el buscador del inventario (vacío = mostrar todo). */
