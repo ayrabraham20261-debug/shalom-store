@@ -15,4 +15,12 @@ class Convertidores {
         texto.split(",")
             .mapNotNull { nombre -> Permiso.entries.firstOrNull { it.name == nombre.trim() } }
             .toSet()
+
+    /** Listas de textos (por ejemplo, los talles de una prenda) que la base junta separadas por comas. */
+    @TypeConverter
+    fun textoALista(texto: String?): List<String> =
+        texto.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
+    @TypeConverter
+    fun listaATexto(lista: List<String>): String = lista.joinToString(",")
 }

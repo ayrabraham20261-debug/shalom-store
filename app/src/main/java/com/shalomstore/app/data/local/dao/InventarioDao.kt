@@ -25,7 +25,11 @@ private const val SELECT_PRODUCTO = """
                      WHERE vs.productoId = p.id AND v.activo = 1), 0) AS stockTotal,
            (SELECT COUNT(*) FROM variantes v WHERE v.productoId = p.id AND v.deleted = 0 AND v.activo = 1) AS variantes,
            (SELECT COUNT(*) FROM vista_stock_variantes vs JOIN variantes v ON v.id = vs.varianteId
-             WHERE vs.productoId = p.id AND v.activo = 1 AND vs.stock <= 0) AS variantesSinStock
+             WHERE vs.productoId = p.id AND v.activo = 1 AND vs.stock <= 0) AS variantesSinStock,
+           (SELECT GROUP_CONCAT(DISTINCT v.talle) FROM variantes v
+             WHERE v.productoId = p.id AND v.deleted = 0 AND v.activo = 1) AS talles,
+           (SELECT GROUP_CONCAT(DISTINCT v.color) FROM variantes v
+             WHERE v.productoId = p.id AND v.deleted = 0 AND v.activo = 1) AS colores
     FROM productos p
     LEFT JOIN categorias cat ON cat.id = p.categoriaId
     LEFT JOIN fotos f ON f.id = p.fotoId

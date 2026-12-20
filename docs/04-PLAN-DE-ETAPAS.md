@@ -14,7 +14,7 @@ Cada etapa termina con: código revisado, pruebas automáticas, **APK generado p
 | 7 | Usuarios, PIN y permisos (en el celular) | ✅ Lista |
 | 8 | Cuentas y sincronización entre celulares (Firebase) | 🟡 Motor listo y probado · falta conectar Firebase |
 | D | Rediseño visual de lujo (negro, oro y champagne) | ✅ Listo · ver [05 · Identidad visual](05-DISENO.md) |
-| D2 | Rediseño premium: segunda vuelta, pantalla por pantalla | 🟡 En curso · pasos 1 y 2 de 9 listos |
+| D2 | Rediseño premium: segunda vuelta, pantalla por pantalla | 🟡 En curso · pasos 1 a 3 de 9 listos |
 | 9 | Pulido final y versión firmada | Pendiente (después de probar en celulares reales) |
 
 > El orden cambió respecto del plan original: primero se hizo todo lo que funciona en un solo celular
@@ -86,7 +86,7 @@ Pedido: que la app se vea como una aplicación comercial de lujo (negro profundo
 |---|---|---|
 | 1 | Análisis del proyecto y propuesta | ✅ Aprobado el 20/12/2026 |
 | 2 | Piezas base (campos, ventanas, interruptores, casillas, avisos y menús) e Inicio nuevo | ✅ Versión 0.8.2 |
-| 3 | Inventario y prendas | Pendiente |
+| 3 | Inventario y prendas | ✅ Versión 0.8.3 |
 | 4 | Clientes y cajas | Pendiente |
 | 5 | Modo Live | Pendiente |
 | 6 | Pagos, deudas y entregas (con la pantalla nueva "Entregas y envíos") | Pendiente |
@@ -108,6 +108,20 @@ Pedido: que la app se vea como una aplicación comercial de lujo (negro profundo
 - Datos: dos lecturas nuevas (clientes que compraron y actividad reciente), sin tocar tablas: la base sigue en la versión 1.
 - Pruebas nuevas: actividad reciente y "hace cuánto" (87 pruebas en total). Capturas nuevas: actividad, ventana de cobro,
   cliente nuevo y permisos; la tienda de muestra suma un envío.
+
+**Paso 3 · Inventario y prendas (0.8.3)**
+- Vidriera: cada prenda lleva su **código como etiqueta de diseñador** sobre la foto y el **estado del stock**
+  ("5 en stock", "Quedan 2", "Agotada", "Pausada"; en ámbar si se agotó algún talle o color). Las pausadas y agotadas
+  se ven apenas apagadas. Abajo: nombre, talles ("S · M · L", "36 a 46" o "Talle único") y **puntos con el color real**.
+- Filtro **"Poco stock"** junto a las categorías: agotadas, con 2 unidades o menos, o con algún talle o color agotado.
+- Ficha: etiqueta del código y estado en la portada; **grilla talle × color** con el stock de cada combinación
+  (ámbar si queda una, coral si no hay; se desliza de costado si hay muchos talles); tocando un número se ajusta.
+- **Ajuste de stock** nuevo: se pone cuántas hay ahora (escribiendo o con − y +) y la app calcula cuántas se suman o restan;
+  motivos frecuentes con un toque (Recuento, Falla, Pérdida, Apareció, Regalo o canje).
+- **Ingreso de mercadería** con un contador por talle y color, cuántas hay de cada una y el total que entra.
+- Formulario de prenda por secciones (foto, la prenda, precio, talles, colores, descripción); los colores muestran su punto.
+- Datos: el resumen de cada prenda trae sus talles y colores (lectura nueva; las tablas no cambian: la base sigue en la versión 1).
+- Reglas nuevas con pruebas: estado del stock, orden de los talles y colores reales de las prendas (93 pruebas en total).
 
 ## Etapa 8 · Cuentas y sincronización entre celulares
 **Parte 1 · Motor de sincronización ✅** (no necesita Firebase)

@@ -35,6 +35,7 @@ object IconosShalom {
     val Diamante: ImageVector by lazy { icono("diamante", "M6.6 4.2 h10.8 l3.6 4.9 -9 10.8 -9 -10.8 zM3 9.1 h18 M9.6 4.2 8.1 9.1 12 19.9 l3.9 -10.8 -1.5 -4.9") }
     val Buscar: ImageVector by lazy { icono("buscar", "M10.8 17.4 a6.6 6.6 0 1 0 0 -13.2 6.6 6.6 0 0 0 0 13.2 zM20 20 l-4.5 -4.5") }
     val Agregar: ImageVector by lazy { icono("agregar", "M12 5 v14 M5 12 h14") }
+    val Menos: ImageVector by lazy { icono("menos", "M5 12 h14") }
     val Atras: ImageVector by lazy { icono("atras", "M14.8 5.2 8 12 l6.8 6.8") }
     val Adelante: ImageVector by lazy { icono("adelante", "M9.2 5.2 16 12 l-6.8 6.8") }
     val Cerrar: ImageVector by lazy { icono("cerrar", "M6.5 6.5 l11 11 M17.5 6.5 l-11 11") }

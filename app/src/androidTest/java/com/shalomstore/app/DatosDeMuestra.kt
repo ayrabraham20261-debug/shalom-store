@@ -34,6 +34,7 @@ object DatosDeMuestra {
     const val PIN_DUENA = "2468"
     const val PRENDA_PARA_ELIMINAR = "Remera oversize Capri"
     const val PRENDA_APARTADA = "Pollera plisada París"
+    const val PRENDA_DOS_COLORES = "Remera algodón Básica"
 
     private const val DIA = 24L * 60 * 60 * 1000
 
@@ -54,7 +55,7 @@ object DatosDeMuestra {
         Prenda("vestido_milan", "VES-001", "Vestido satinado Milán", "Vestidos", "Satén con breteles finos, largo midi.", 58_000_00, 27_500_00, listOf("S", "M", "L"), listOf("Champagne"), 3),
         Prenda("blazer_roma", "BLA-002", "Blazer oversize Roma", "Abrigos", "Sastrero, forrado, con hombreras suaves.", 72_000_00, 34_000_00, listOf("S", "M", "L"), listOf("Negro"), 2),
         Prenda("jean_tokio", "JEA-003", "Jean wide leg Tokio", "Pantalones", "Tiro alto, rígido, botamanga ancha.", 46_000_00, 21_000_00, listOf("36", "38", "40", "42"), listOf("Azul"), 3),
-        Prenda("remera_basica", "REM-004", "Remera algodón Básica", "Remeras", "Algodón peinado, cuello redondo.", 18_500_00, 7_200_00, listOf("S", "M", "L", "XL"), listOf("Blanco", "Negro"), 4),
+        Prenda("remera_basica", "REM-004", PRENDA_DOS_COLORES, "Remeras", "Algodón peinado, cuello redondo.", 18_500_00, 7_200_00, listOf("S", "M", "L", "XL"), listOf("Blanco", "Negro"), 4),
         Prenda("puffer_oslo", "CAM-005", "Campera puffer Oslo", "Abrigos", "Inflable liviana, cierre metálico.", 89_000_00, 43_000_00, listOf("M", "L"), listOf("Oliva"), 1),
         Prenda("sweater_nordico", "SWE-006", "Sweater tejido Nórdico", "Tejidos", "Tejido grueso con puños acanalados.", 39_000_00, 17_500_00, listOf("Único"), listOf("Crudo"), 5),
         Prenda("pollera_paris", "POL-007", "Pollera plisada París", "Polleras", "Plisada, cintura elastizada.", 34_000_00, 15_000_00, listOf("S", "M"), listOf("Bordó"), 2),

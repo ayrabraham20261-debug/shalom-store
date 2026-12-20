@@ -13,8 +13,9 @@ planillas para Excel, y usuarios con PIN y permisos.
 (logo, bienvenida animada, tablero con gráficos, vidriera de prendas con fotos, estudio del live).
 Detalle en [05 · Identidad visual](docs/05-DISENO.md).
 
-**Rediseño premium en curso (paso 2 de 9):** piezas de la casa en toda la app (campos, ventanas, interruptores,
-avisos) e Inicio nuevo con ganancia del mes, pedidos de hoy, clientes activos y actividad reciente.
+**Rediseño premium en curso (paso 3 de 9):** piezas de la casa en toda la app (campos, ventanas, interruptores,
+avisos), Inicio nuevo con ganancia del mes, pedidos de hoy, clientes activos y actividad reciente, e inventario
+con estado del stock, filtro "Poco stock", grilla talle × color y ajustes con − y +.
 
 **Etapa 8 en curso:** el motor de sincronización entre celulares ya está programado y probado;
 falta conectarlo con Firebase (hace falta crear el proyecto). Detalle en el [plan de etapas](docs/04-PLAN-DE-ETAPAS.md).
@@ -26,7 +27,7 @@ falta conectarlo con Firebase (hace falta crear el proyecto). Detalle en el [pla
 | **Inicio** | Lo vendido hoy con la tendencia de la semana, accesos rápidos, live en curso, ganancia del mes, pedidos de hoy, clientes activos, cajas abiertas, deuda total, stock por agotarse y actividad reciente |
 | **Live** | Iniciar el live y apartar en segundos: número de caja → código → talle/color |
 | **Clientes** | Ficha con foto, @ de TikTok, número de caja permanente, caja, pagos, entregas e historial |
-| **Inventario** | Prendas con código, foto, talles, colores, stock, ingresos con costo y ajustes; pausar o eliminar prendas |
+| **Inventario** | Vidriera con fotos, código como etiqueta, estado del stock, talles y colores; filtro "Poco stock"; grilla talle × color; ingresos con costo y ajustes con − y +; pausar o eliminar prendas |
 | **Más** | Cobranzas y deudores, reportes y ganancias, gastos, copias, planillas, usuarios, registro de cambios, ajustes |
 
 ## Bajar el APK al celular

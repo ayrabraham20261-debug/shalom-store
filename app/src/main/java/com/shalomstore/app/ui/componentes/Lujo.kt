@@ -102,7 +102,7 @@ fun FondoShalom(modifier: Modifier = Modifier, contenido: @Composable BoxScope.(
 
 /** Se achica apenas al tocarlo, como un botón físico. */
 @Composable
-private fun escalaAlPresionar(interaccion: MutableInteractionSource, minima: Float = 0.97f): Float {
+internal fun escalaAlPresionar(interaccion: MutableInteractionSource, minima: Float = 0.97f): Float {
     val presionado by interaccion.collectIsPressedAsState()
     val escala by animateFloatAsState(if (presionado) minima else 1f, tween(140), label = "presion")
     return escala
@@ -592,10 +592,21 @@ fun Pildora(texto: String, modifier: Modifier = Modifier, color: Color = Paleta.
     }
 }
 
-/** Filtro elegible (categorías, períodos): dorado lleno si está elegido, contorno fino si no. */
+/**
+ * Filtro elegible (categorías, períodos): dorado lleno si está elegido, contorno fino si no.
+ * Puede llevar un [icono] chico (por ejemplo, el aviso de "Poco stock") o un [punto] de color (los colores de una prenda).
+ */
 @Composable
-fun ChipFiltro(texto: String, elegido: Boolean, alTocar: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
+fun ChipFiltro(
+    texto: String,
+    elegido: Boolean,
+    alTocar: () -> Unit,
+    modifier: Modifier = Modifier,
+    icono: ImageVector? = null,
+    colorIcono: Color = Paleta.Ambar,
+    punto: Color? = null,
+) {
+    Row(
         modifier = modifier
             .clip(CircleShape)
             .then(
@@ -608,9 +619,22 @@ fun ChipFiltro(texto: String, elegido: Boolean, alTocar: () -> Unit, modifier: M
                 },
             )
             .clickable(onClick = alTocar)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
-        contentAlignment = Alignment.Center,
+            .padding(start = if (icono != null || punto != null) 12.dp else 16.dp, end = 16.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (punto != null) {
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(punto)
+                    .border(1.dp, if (elegido) Paleta.SobreOro.copy(alpha = 0.5f) else Paleta.Borde, CircleShape),
+            )
+            Spacer(Modifier.width(7.dp))
+        } else if (icono != null) {
+            Icon(imageVector = icono, contentDescription = null, tint = if (elegido) Paleta.SobreOro else colorIcono, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(6.dp))
+        }
         Text(
             text = texto,
             style = Estilos.rotulo.copy(fontSize = 12.sp, letterSpacing = 0.8.sp, fontWeight = if (elegido) FontWeight.Bold else FontWeight.Normal),

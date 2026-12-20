@@ -60,7 +60,11 @@ class InventarioRepositorioImpl @Inject constructor(
     }
 
     override fun observarProductos(texto: String, categoriaId: String?): Flow<List<ProductoResumen>> =
-        dao.observarProductos(Textos.normalizar(texto), categoriaId)
+        dao.observarProductos(Textos.normalizar(texto), categoriaId).map { lista -> lista.map(::conTallesOrdenados) }
+
+    /** Los talles llegan de la base sin orden: se muestran como en una tienda (S, M, L… y después los números). */
+    private fun conTallesOrdenados(producto: ProductoResumen): ProductoResumen =
+        producto.copy(talles = ReglasInventario.ordenarTalles(producto.talles))
 
     override fun observarProducto(id: String): Flow<ProductoDetalle?> = dao.observarProducto(id)
 
@@ -76,7 +80,7 @@ class InventarioRepositorioImpl @Inject constructor(
 
     override suspend fun buscarParaVenta(texto: String): List<ProductoResumen> {
         val normalizado = Textos.normalizar(texto)
-        return if (normalizado.isEmpty()) emptyList() else dao.buscarParaVenta(normalizado, texto.trim())
+        return if (normalizado.isEmpty()) emptyList() else dao.buscarParaVenta(normalizado, texto.trim()).map(::conTallesOrdenados)
     }
 
     override suspend fun sugerirCodigo(): String = ReglasInventario.sugerirCodigo(dao.cantidadProductos())

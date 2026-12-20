@@ -2,10 +2,13 @@ package com.shalomstore.app.domain.reglas
 
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.domain.modelo.DatosProducto
+import com.shalomstore.app.domain.modelo.EstadoStock
 import com.shalomstore.app.domain.modelo.VarianteConStock
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InventarioTest {
@@ -74,5 +77,29 @@ class InventarioTest {
             ReglasInventario.ajustesParaEliminar(mapOf("s-negro" to 5, "m-negro" to 0, "l-negro" to -2)),
         )
         assertEquals(emptyMap<String, Int>(), ReglasInventario.ajustesParaEliminar(emptyMap()))
+    }
+
+    @Test
+    fun ordenaLosTallesDeUnaPrendaSinRepetir() {
+        assertEquals(listOf("S", "M", "L", "XL"), ReglasInventario.ordenarTalles(listOf("XL", "M", "S", "L", "m")))
+        assertEquals(listOf("36", "38", "40", "42"), ReglasInventario.ordenarTalles(listOf("40", "36", "42", "38")))
+        assertEquals(listOf("Único"), ReglasInventario.ordenarTalles(listOf("Único")))
+        assertEquals(emptyList<String>(), ReglasInventario.ordenarTalles(listOf(" ", "")))
+    }
+
+    @Test
+    fun avisaElEstadoDelStockDeCadaPrenda() {
+        assertEquals(EstadoStock.DISPONIBLE, ReglasInventario.estadoStock(stockTotal = 9, variantesSinStock = 0, activo = true))
+        assertEquals(EstadoStock.INCOMPLETA, ReglasInventario.estadoStock(stockTotal = 9, variantesSinStock = 1, activo = true))
+        assertEquals(EstadoStock.ULTIMAS, ReglasInventario.estadoStock(stockTotal = 2, variantesSinStock = 0, activo = true))
+        assertEquals(EstadoStock.ULTIMAS, ReglasInventario.estadoStock(stockTotal = 1, variantesSinStock = 3, activo = true))
+        assertEquals(EstadoStock.AGOTADA, ReglasInventario.estadoStock(stockTotal = 0, variantesSinStock = 2, activo = true))
+        assertEquals(EstadoStock.AGOTADA, ReglasInventario.estadoStock(stockTotal = -1, variantesSinStock = 1, activo = true))
+        // Pausada manda: no se vende, aunque tenga stock.
+        assertEquals(EstadoStock.PAUSADA, ReglasInventario.estadoStock(stockTotal = 0, variantesSinStock = 0, activo = false))
+        assertTrue(ReglasInventario.tienePocoStock(EstadoStock.INCOMPLETA))
+        assertTrue(ReglasInventario.tienePocoStock(EstadoStock.AGOTADA))
+        assertFalse(ReglasInventario.tienePocoStock(EstadoStock.DISPONIBLE))
+        assertFalse(ReglasInventario.tienePocoStock(EstadoStock.PAUSADA))
     }
 }

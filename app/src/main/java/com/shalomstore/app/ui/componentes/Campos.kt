@@ -3,6 +3,7 @@ package com.shalomstore.app.ui.componentes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,12 +43,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -504,5 +508,77 @@ fun FilaCasilla(texto: String, marcada: Boolean, alCambiar: (Boolean) -> Unit, m
             style = MaterialTheme.typography.bodyMedium,
             color = if (marcada) Paleta.Marfil else Paleta.TextoSecundario,
         )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Contador con − y + (stock, ingresos de mercadería)
+// ---------------------------------------------------------------------------------------------
+
+/** Contador con − y +, para cantidades (stock, ingresos). El número también se puede escribir. */
+@Composable
+fun ContadorShalom(
+    valor: Int,
+    alCambiar: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    minimo: Int = 0,
+    maximo: Int = 9_999,
+    descripcion: String = "Cantidad",
+) {
+    // Lo que se ve escrito; vuelve al valor cuando cambia desde afuera (por ejemplo, con los botones).
+    var texto by remember(valor) { mutableStateOf(valor.toString()) }
+    val interaccion = remember { MutableInteractionSource() }
+    val enfocado by interaccion.collectIsFocusedAsState()
+    val forma = RoundedCornerShape(14.dp)
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        BotonContador(IconosShalom.Menos, "Restar uno ($descripcion)", habilitado = valor > minimo) {
+            alCambiar((valor - 1).coerceIn(minimo, maximo))
+        }
+        BasicTextField(
+            value = texto,
+            onValueChange = { nuevo ->
+                val digitos = nuevo.filter(Char::isDigit).take(4)
+                texto = digitos
+                digitos.toIntOrNull()?.let { alCambiar(it.coerceIn(minimo, maximo)) }
+            },
+            singleLine = true,
+            textStyle = Estilos.cifraChica.copy(fontSize = 21.sp, lineHeight = 26.sp, color = Paleta.Marfil, textAlign = TextAlign.Center),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            interactionSource = interaccion,
+            cursorBrush = SolidColor(Paleta.Oro),
+            modifier = Modifier
+                .padding(horizontal = 8.dp)
+                .width(62.dp),
+            decorationBox = { campo ->
+                Box(
+                    modifier = Modifier
+                        .height(46.dp)
+                        .clip(forma)
+                        .background(if (enfocado) Paleta.SuperficieAlta else Paleta.Superficie)
+                        .border(1.dp, if (enfocado) Degradados.oroHorizontal else SolidColor(Paleta.Borde), forma),
+                    contentAlignment = Alignment.Center,
+                ) { campo() }
+            },
+        )
+        BotonContador(IconosShalom.Agregar, "Sumar uno ($descripcion)", habilitado = valor < maximo) {
+            alCambiar((valor + 1).coerceIn(minimo, maximo))
+        }
+    }
+}
+
+@Composable
+private fun BotonContador(icono: ImageVector, descripcion: String, habilitado: Boolean, alTocar: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(42.dp)
+            .graphicsLayer { alpha = if (habilitado) 1f else 0.35f }
+            .clip(CircleShape)
+            .background(Paleta.Superficie)
+            .border(1.dp, Degradados.bordeTarjeta, CircleShape)
+            .clickable(enabled = habilitado, onClickLabel = descripcion, onClick = alTocar)
+            .semantics { contentDescription = descripcion },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(imageVector = icono, contentDescription = null, tint = Paleta.OroClaro, modifier = Modifier.size(20.dp))
     }
 }

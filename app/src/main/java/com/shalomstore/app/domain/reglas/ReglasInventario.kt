@@ -2,6 +2,7 @@ package com.shalomstore.app.domain.reglas
 
 import com.shalomstore.app.core.util.Textos
 import com.shalomstore.app.domain.modelo.DatosProducto
+import com.shalomstore.app.domain.modelo.EstadoStock
 import com.shalomstore.app.domain.modelo.VarianteConStock
 
 object ReglasInventario {
@@ -33,6 +34,25 @@ object ReglasInventario {
 
     fun ordenar(variantes: List<VarianteConStock>): List<VarianteConStock> =
         variantes.sortedWith(compareBy({ ordenTalle(it.talle) }, { it.talle }, { Textos.normalizar(it.color) }))
+
+    /** Los talles de una prenda, sin repetir, ordenados como en una tienda. */
+    fun ordenarTalles(talles: List<String>): List<String> =
+        limpiar(talles).sortedWith(compareBy({ ordenTalle(it) }, { it }))
+
+    /** Con esta cantidad o menos en total, la vidriera avisa "Quedan pocas". */
+    const val POCAS_UNIDADES = 2
+
+    fun estadoStock(stockTotal: Int, variantesSinStock: Int, activo: Boolean): EstadoStock = when {
+        !activo -> EstadoStock.PAUSADA
+        stockTotal <= 0 -> EstadoStock.AGOTADA
+        stockTotal <= POCAS_UNIDADES -> EstadoStock.ULTIMAS
+        variantesSinStock > 0 -> EstadoStock.INCOMPLETA
+        else -> EstadoStock.DISPONIBLE
+    }
+
+    /** Para el filtro "Poco stock": agotadas, con pocas unidades o con algún talle o color agotado (sin las pausadas). */
+    fun tienePocoStock(estado: EstadoStock): Boolean =
+        estado == EstadoStock.AGOTADA || estado == EstadoStock.ULTIMAS || estado == EstadoStock.INCOMPLETA
 
     private fun limpiar(lista: List<String>): List<String> =
         lista.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { Textos.normalizar(it) }

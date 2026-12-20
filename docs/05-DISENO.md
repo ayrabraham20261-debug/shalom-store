@@ -54,6 +54,19 @@ El dorado metálico se pinta con `Degradados.oro` / `oroHorizontal` (`Modifier.d
 | `DialogoShalom` · `DialogoConfirmar` · `DialogoTexto` | Ventana: tarjeta un escalón más clara con filo dorado, ícono en aro, título en Gloock, filete y botones de la casa (uno al lado del otro si los textos son cortos) |
 | `MenuShalom` · `OpcionMenu` | Menú oscuro redondeado, con ícono dorado (coral para eliminar) y tilde en la opción elegida |
 | `AvisoShalom` | Aviso que flota abajo con filo dorado; si el mensaje empieza con ✔ lleva un círculo dorado con tilde |
+| `ContadorShalom` | Número en Gloock entre un botón − y uno + (también se escribe): stock e ingresos de mercadería |
+
+### Prendas (`Prendas.kt`)
+
+| Pieza | Cómo se ve |
+|---|---|
+| `EtiquetaCodigo` | El código como etiqueta de ropa de diseñador: negro translúcido, filo dorado y un ojalito de oro |
+| `PildoraStock` | "5 en stock" (champagne), "Quedan 2" o algún talle agotado (ámbar), "Agotada" (coral), "Pausada" (gris) |
+| `PuntoDeColor` · `PuntosDeColor` | Puntos con el color real de la prenda; si el color no se conoce, un aro vacío |
+| `ChipFiltro` (con `icono` o `punto`) | El filtro "Poco stock" lleva el aviso ámbar; los colores del formulario, su punto |
+
+Los colores reales de las prendas ("Bordó", "Gris melange", "Azul marino") salen solo de `core/util/ColoresDePrenda.kt`:
+no son colores de la marca, muestran cómo es la ropa.
 
 ## Movimiento
 

@@ -38,6 +38,8 @@
 - Campos con `CampoTexto`/`CampoDinero`/`CampoBusqueda`/`SelectorOpciones`/`CampoPin`; ventanas con `DialogoShalom`
   (o `DialogoConfirmar`/`DialogoTexto`); menús con `MenuShalom`; `InterruptorShalom`, `CasillaShalom`, `FilaOpcion`.
   No usar `AlertDialog`, `OutlinedTextField`, `Switch`, `Checkbox` ni `RadioButton` de Material.
+- Prendas: código con `EtiquetaCodigo`, stock con `PildoraStock` (estado de `ReglasInventario.estadoStock`), colores reales
+  solo desde `core/util/ColoresDePrenda.kt` (`PuntoDeColor`), cantidades con `ContadorShalom`.
 - Gráficos con `Graficos.kt`: una serie por gráfico, valores al tocar, barras ordenadas en vez de tortas.
 - Rediseñar = cambiar la vista: no tocar view models, reglas ni base de datos salvo que haga falta un dato nuevo.
 

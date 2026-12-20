@@ -4,11 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,12 +56,17 @@ import com.shalomstore.app.ui.componentes.ChipFiltro
 import com.shalomstore.app.ui.componentes.DialogoTexto
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.FotoCuadrada
+import com.shalomstore.app.ui.componentes.IconoEnCirculo
 import com.shalomstore.app.ui.componentes.PantallaInterna
+import com.shalomstore.app.ui.componentes.Rotulo
 import com.shalomstore.app.ui.componentes.SelectorOpciones
+import com.shalomstore.app.ui.componentes.TarjetaShalom
 import com.shalomstore.app.ui.componentes.TituloSeccion
 import com.shalomstore.app.ui.componentes.ViewModelBase
+import com.shalomstore.app.ui.componentes.colorDePrenda
 import com.shalomstore.app.ui.navegacion.RutaProductoForm
 import com.shalomstore.app.ui.tema.IconosShalom
+import com.shalomstore.app.ui.tema.Paleta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -278,116 +287,150 @@ fun ProductoFormScreen(
                 .padding(relleno)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                FotoCuadrada(ruta = estado.fotoRuta, texto = estado.codigo, tamano = 96.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Foto (opcional)", style = MaterialTheme.typography.labelLarge)
-                    if (estado.procesandoFoto) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                    } else {
-                        BotonesFoto(alElegirFoto = viewModel::fotoElegida, crearDestinoCamara = viewModel::nuevoDestinoCamara)
+            TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FotoCuadrada(ruta = estado.fotoRuta, texto = estado.codigo, tamano = 104.dp)
+                    Spacer(Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Rotulo("Foto de la prenda", color = Paleta.OroClaro)
+                        Text(
+                            text = "Opcional. Con buena luz y un fondo liso se luce más en la vidriera.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Paleta.TextoSecundario,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                if (estado.procesandoFoto) {
+                    CircularProgressIndicator(color = Paleta.Oro, trackColor = Paleta.Borde, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
+                } else {
+                    BotonesFoto(alElegirFoto = viewModel::fotoElegida, crearDestinoCamara = viewModel::nuevoDestinoCamara)
+                }
+            }
+
+            TituloSeccion("La prenda")
+            TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    CampoTexto(
+                        valor = estado.codigo,
+                        alCambiar = { texto -> viewModel.cambiar { it.copy(codigo = texto.uppercase().take(12)) } },
+                        etiqueta = "Código *",
+                        mayusculas = KeyboardCapitalization.Characters,
+                        ayuda = "Corto, para cargar rápido en el live (ej.: R12).",
+                    )
+                    CampoTexto(
+                        valor = estado.nombre,
+                        alCambiar = { texto -> viewModel.cambiar { it.copy(nombre = texto) } },
+                        etiqueta = "Nombre *",
+                    )
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SelectorOpciones(
+                            etiqueta = "Categoría",
+                            opciones = listOf<Categoria?>(null) + categorias,
+                            seleccion = categorias.firstOrNull { it.id == estado.categoriaId },
+                            texto = { it?.nombre ?: "Sin categoría" },
+                            alElegir = { elegida -> viewModel.cambiar { it.copy(categoriaId = elegida?.id) } },
+                            modifier = Modifier.weight(1f),
+                            textoVacio = "Sin categoría",
+                        )
+                        BotonContorno(texto = "Nueva", alTocar = { nuevaCategoria = true }, icono = IconosShalom.Agregar)
                     }
                 }
             }
-            CampoTexto(
-                valor = estado.codigo,
-                alCambiar = { texto -> viewModel.cambiar { it.copy(codigo = texto.uppercase().take(12)) } },
-                etiqueta = "Código *",
-                mayusculas = KeyboardCapitalization.Characters,
-                ayuda = "Corto, para cargar rápido en el live (ej.: R12).",
-            )
-            CampoTexto(
-                valor = estado.nombre,
-                alCambiar = { texto -> viewModel.cambiar { it.copy(nombre = texto) } },
-                etiqueta = "Nombre *",
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelectorOpciones(
-                    etiqueta = "Categoría",
-                    opciones = listOf<Categoria?>(null) + categorias,
-                    seleccion = categorias.firstOrNull { it.id == estado.categoriaId },
-                    texto = { it?.nombre ?: "Sin categoría" },
-                    alElegir = { elegida -> viewModel.cambiar { it.copy(categoriaId = elegida?.id) } },
-                    modifier = Modifier.weight(1f),
-                    textoVacio = "Sin categoría",
-                )
-                BotonContorno(texto = "Nueva", alTocar = { nuevaCategoria = true }, icono = IconosShalom.Agregar)
-            }
-            CampoDinero(
-                valor = estado.precio,
-                alCambiar = { texto -> viewModel.cambiar { it.copy(precio = texto) } },
-                etiqueta = "Precio de venta *",
-                habilitado = viewModel.puedeEditarPrecio,
-                ayuda = if (viewModel.puedeEditarPrecio) null else "No tenés permiso para cambiar precios.",
-            )
-            if (viewModel.puedeVerCostos) {
-                CampoDinero(
-                    valor = estado.costo,
-                    alCambiar = { texto -> viewModel.cambiar { it.copy(costo = texto) } },
-                    etiqueta = "Costo por unidad (privado)",
-                    ayuda = "Solo lo ven quienes tienen permiso de ver costos. Sirve para calcular la ganancia.",
-                )
+
+            TituloSeccion("Precio")
+            TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    CampoDinero(
+                        valor = estado.precio,
+                        alCambiar = { texto -> viewModel.cambiar { it.copy(precio = texto) } },
+                        etiqueta = "Precio de venta *",
+                        habilitado = viewModel.puedeEditarPrecio,
+                        ayuda = if (viewModel.puedeEditarPrecio) null else "No tenés permiso para cambiar precios.",
+                    )
+                    if (viewModel.puedeVerCostos) {
+                        CampoDinero(
+                            valor = estado.costo,
+                            alCambiar = { texto -> viewModel.cambiar { it.copy(costo = texto) } },
+                            etiqueta = "Costo por unidad (privado)",
+                            ayuda = "Solo lo ven quienes tienen permiso de ver costos. Sirve para calcular la ganancia.",
+                        )
+                    }
+                }
             }
 
             TituloSeccion("Talles")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                (ReglasInventario.TALLES_SUGERIDOS + estado.talles.filterNot { ReglasInventario.TALLES_SUGERIDOS.contiene(it) })
-                    .forEach { talle ->
-                        ChipFiltro(
-                            texto = talle,
-                            elegido = estado.talles.contiene(talle),
-                            alTocar = { viewModel.alternarTalle(talle) },
-                        )
-                    }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CampoTexto(
-                    valor = estado.nuevoTalle,
-                    alCambiar = { texto -> viewModel.cambiar { it.copy(nuevoTalle = texto) } },
-                    etiqueta = "Otro talle",
-                    mayusculas = KeyboardCapitalization.Characters,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = viewModel::agregarTalle) { Text("Agregar") }
+            TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (ReglasInventario.TALLES_SUGERIDOS + estado.talles.filterNot { ReglasInventario.TALLES_SUGERIDOS.contiene(it) })
+                        .forEach { talle ->
+                            ChipFiltro(
+                                texto = talle,
+                                elegido = estado.talles.contiene(talle),
+                                alTocar = { viewModel.alternarTalle(talle) },
+                            )
+                        }
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CampoTexto(
+                        valor = estado.nuevoTalle,
+                        alCambiar = { texto -> viewModel.cambiar { it.copy(nuevoTalle = texto) } },
+                        etiqueta = "Otro talle",
+                        mayusculas = KeyboardCapitalization.Characters,
+                        modifier = Modifier.weight(1f),
+                    )
+                    BotonContorno(texto = "Agregar", alTocar = viewModel::agregarTalle, icono = IconosShalom.Agregar)
+                }
             }
 
             TituloSeccion("Colores")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                (ReglasInventario.COLORES_SUGERIDOS + estado.colores.filterNot { ReglasInventario.COLORES_SUGERIDOS.contiene(it) })
-                    .forEach { color ->
-                        ChipFiltro(
-                            texto = color,
-                            elegido = estado.colores.contiene(color),
-                            alTocar = { viewModel.alternarColor(color) },
-                        )
-                    }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CampoTexto(
-                    valor = estado.nuevoColor,
-                    alCambiar = { texto -> viewModel.cambiar { it.copy(nuevoColor = texto) } },
-                    etiqueta = "Otro color (o varios separados por coma)",
-                    mayusculas = KeyboardCapitalization.Words,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = viewModel::agregarColores) { Text("Agregar") }
+            TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (ReglasInventario.COLORES_SUGERIDOS + estado.colores.filterNot { ReglasInventario.COLORES_SUGERIDOS.contiene(it) })
+                        .forEach { color ->
+                            ChipFiltro(
+                                texto = color,
+                                elegido = estado.colores.contiene(color),
+                                alTocar = { viewModel.alternarColor(color) },
+                                punto = colorDePrenda(color),
+                            )
+                        }
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CampoTexto(
+                        valor = estado.nuevoColor,
+                        alCambiar = { texto -> viewModel.cambiar { it.copy(nuevoColor = texto) } },
+                        etiqueta = "Otro color (o varios con coma)",
+                        mayusculas = KeyboardCapitalization.Words,
+                        modifier = Modifier.weight(1f),
+                    )
+                    BotonContorno(texto = "Agregar", alTocar = viewModel::agregarColores, icono = IconosShalom.Agregar)
+                }
             }
             val combinaciones = ReglasInventario.combinaciones(estado.talles, estado.colores).size
-            Text(
-                text = if (combinaciones == 1) "Se maneja como una sola variante." else "Se crean $combinaciones combinaciones de talle y color.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+                IconoEnCirculo(IconosShalom.Percha, tamano = 32.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = if (combinaciones == 1) "Se maneja como una sola variante." else "Se crean $combinaciones combinaciones de talle y color.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Paleta.TextoSecundario,
+                )
+            }
 
+            TituloSeccion("Descripción")
             CampoTexto(
                 valor = estado.descripcion,
                 alCambiar = { texto -> viewModel.cambiar { it.copy(descripcion = texto) } },
-                etiqueta = "Descripción (opcional)",
+                etiqueta = "",
                 unaLinea = false,
             )
+            Spacer(Modifier.height(4.dp))
             BotonDorado(
                 texto = if (estado.guardando) "Guardando…" else "Guardar prenda",
                 alTocar = viewModel::guardar,

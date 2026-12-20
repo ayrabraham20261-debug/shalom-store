@@ -18,7 +18,29 @@ data class ProductoResumen(
     val stockTotal: Int,
     val variantes: Int,
     val variantesSinStock: Int,
+    /** Talles a la venta, sin repetir (ordenados como en una tienda). */
+    val talles: List<String> = emptyList(),
+    /** Colores a la venta, sin repetir. */
+    val colores: List<String> = emptyList(),
 )
+
+/** Cómo está el stock de una prenda, para avisarlo en la vidriera. */
+enum class EstadoStock {
+    /** Hay stock de todos sus talles y colores. */
+    DISPONIBLE,
+
+    /** Hay stock, pero algún talle o color se agotó. */
+    INCOMPLETA,
+
+    /** Quedan pocas unidades en total. */
+    ULTIMAS,
+
+    /** No queda ninguna. */
+    AGOTADA,
+
+    /** No se vende por ahora (no aparece en el Modo Live). */
+    PAUSADA,
+}
 
 data class ProductoDetalle(
     val id: String,

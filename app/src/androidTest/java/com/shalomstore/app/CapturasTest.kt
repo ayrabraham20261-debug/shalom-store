@@ -105,12 +105,36 @@ class CapturasTest {
 
             paso("inventario") { pestana("Inventario") }
             paso("inventario-abajo") { desplazar() }
-            paso("producto-detalle") {
+            // Filtro "Poco stock": agotadas, con pocas unidades o con algún talle o color agotado.
+            paso("inventario-poco-stock") {
                 desplazar(arriba = true)
-                tocar(By.text("Blazer oversize Roma"))
-                esperar(By.text("BLA-002"))
+                tocar(By.text("Poco stock"))
+            }
+            // Ficha de una prenda con dos colores y cuatro talles: grilla, ajuste, ingreso y formulario.
+            paso("producto-detalle") {
+                tocar(By.text("Todas"))
+                buscarEnInventario("REM-004")
+                tocar(By.text(DatosDeMuestra.PRENDA_DOS_COLORES))
+                esperar(By.desc("Editar"))
             }
             paso("producto-detalle-abajo") { desplazar() }
+            paso("producto-ajuste") {
+                tocar(By.descStartsWith("Ajustar"))
+                esperar(By.textStartsWith("Ajustar "))
+            }
+            volver()
+            paso("producto-ingreso") {
+                desplazar(arriba = true)
+                tocar(boton("Ingreso de mercadería"))
+                esperar(By.text("Ingreso de mercadería"))
+            }
+            volver()
+            paso("producto-form") {
+                tocar(By.desc("Editar"))
+                esperar(By.text("Editar prenda"))
+            }
+            paso("producto-form-abajo") { desplazar() }
+            volver()
             volver()
 
             // Eliminar prendas desde la grilla (manteniendo apretada la tarjeta).
@@ -205,7 +229,8 @@ class CapturasTest {
     }
 
     /** Los botones de la app escriben su texto en mayúsculas: se buscan sin importar mayúsculas. */
-    private fun boton(texto: String): BySelector = By.text(Pattern.compile("(?i)" + Pattern.quote(texto)))
+    private fun boton(texto: String): BySelector =
+        By.text(Pattern.compile(Pattern.quote(texto), Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE))
 
     private fun esperar(selector: BySelector, ms: Long = 15_000) {
         if (dispositivo.wait(Until.hasObject(selector), ms)) return
