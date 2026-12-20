@@ -2,7 +2,7 @@ name: Compilar APK
 
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!capturas-**']
   pull_request:
   workflow_dispatch:
 
@@ -127,3 +127,22 @@ jobs:
           name: capturas-api${{ matrix.api }}-${{ github.run_number }}
           path: capturas/
           retention-days: 14
+
+      # También quedan en una rama aparte (solo imágenes), para poder verlas sin bajar el artefacto.
+      - name: Publicar las capturas en la rama capturas-api${{ matrix.api }}
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RAMA: capturas-api${{ matrix.api }}
+        run: |
+          [ -d capturas ] || exit 0
+          carpeta=$(mktemp -d)
+          cp -r capturas/. "$carpeta"/
+          cd "$carpeta"
+          git init -q -b "$RAMA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Capturas de ${GITHUB_SHA::7} (Android ${{ matrix.api }})"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/$RAMA"

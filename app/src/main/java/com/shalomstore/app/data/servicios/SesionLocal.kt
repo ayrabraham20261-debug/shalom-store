@@ -64,18 +64,20 @@ class SesionLocal @Inject constructor(
             combine(dao.observarUsuarios(), dao.observarIdsConPin(), activoId) { usuarios, conPin, id ->
                 val ids = conPin.toSet()
                 Pair(usuarios.filter { it.activo && it.id in ids }, id)
-            }.collect { (lista, id) -> recalcular(lista, id) }
+            }.collect { (lista, _) -> recalcular(lista) }
         }
     }
 
     @Synchronized
-    private fun recalcular(lista: List<UsuarioEntity>, id: String?) {
+    private fun recalcular(lista: List<UsuarioEntity>) {
         perfiles = lista
         if (lista.isEmpty()) {
             publicar(Sesion.DUENO_LOCAL, EstadoAcceso.LIBRE)
             return
         }
-        var elegido = id
+        // Se usa quién está elegido AHORA (no el dato que trajo la emisión, que puede ser viejo):
+        // así "Cambiar de usuario" nunca queda pisado por una actualización atrasada.
+        var elegido = activoId.value
         // El dueño/a acaba de activar los perfiles en este celular: sigue adentro, ya puso su PIN.
         if (elegido == null && _estado.value == EstadoAcceso.LIBRE) {
             elegido = lista.firstOrNull { it.rol == Rol.DUENO }?.id
