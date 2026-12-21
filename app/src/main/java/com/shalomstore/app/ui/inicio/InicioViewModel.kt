@@ -11,6 +11,7 @@ import com.shalomstore.app.domain.modelo.ResumenTienda
 import com.shalomstore.app.domain.modelo.TipoActividad
 import com.shalomstore.app.domain.modelo.TransmisionResumen
 import com.shalomstore.app.domain.reglas.ReglasFinanzas
+import com.shalomstore.app.domain.reglas.ReglasVentas
 import com.shalomstore.app.domain.repositorio.FinanzasRepositorio
 import com.shalomstore.app.domain.repositorio.ResumenRepositorio
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
@@ -45,6 +46,10 @@ data class InicioUiState(
     val clientesActivos: Int = 0,
     /** Lo último que pasó: apartados, pagos y entregas (solo lo que esta persona puede ver). */
     val actividad: List<Actividad> = emptyList(),
+    /** Cajas abiertas que pasaron el plazo para pagar (0 si esta persona no ve cobranzas). */
+    val cajasVencidas: Int = 0,
+    /** Días para pagar lo apartado (Ajustes). */
+    val diasLimiteApartado: Int = 7,
 )
 
 /** Lo que se suma al tablero en el rediseño: ganancia del mes, pedidos, clientes activos y actividad. */
@@ -53,6 +58,7 @@ private data class Extras(
     val pedidosHoy: Int,
     val clientesActivos: Int,
     val actividad: List<Actividad>,
+    val cajasVencidas: Int,
 )
 
 @HiltViewModel
@@ -97,15 +103,25 @@ class InicioViewModel @Inject constructor(
         flowOf(null)
     }
 
+    /** El aviso de cajas vencidas es para quien cobra (lleva a Cobranzas). */
+    private val cajasVencidas: Flow<Int> = if (verCobranzas) {
+        combine(ventas.observarCajasAbiertas(), tienda.observarConfig()) { cajas, config ->
+            ReglasVentas.cajasVencidas(cajas, ahora, config.diasLimiteApartado).size
+        }
+    } else {
+        flowOf(0)
+    }
+
     private val extras: Flow<Extras> = combine(
         mes,
         resumen.observarClientesQueCompraron(rangoHoy.first, rangoHoy.second),
         resumen.observarClientesQueCompraron(desdeActivos, rangoHoy.second),
         resumen.observarActividadReciente(LIMITE_ACTIVIDAD),
-    ) { mes, pedidos, activos, actividad ->
+        cajasVencidas,
+    ) { mes, pedidos, activos, actividad, vencidas ->
         // Los pagos y reintegros solo los ve quien cobra o mira reportes.
         val visibles = actividad.filter { verCobranzas || it.tipo == TipoActividad.APARTADO || it.tipo == TipoActividad.ENTREGA }
-        Extras(mes, pedidos, activos, visibles)
+        Extras(mes, pedidos, activos, visibles, vencidas)
     }
 
     /** Números reales leídos de la base de datos del celular; se actualizan solos. */
@@ -116,7 +132,14 @@ class InicioViewModel @Inject constructor(
             ventas.observarLiveActivo(),
             tienda.observarConfig(),
         ) { general, hoy, live, config ->
-            InicioUiState(cargando = false, nombreTienda = config.nombre, resumen = general, hoy = hoy, live = live)
+            InicioUiState(
+                cargando = false,
+                nombreTienda = config.nombre,
+                resumen = general,
+                hoy = hoy,
+                live = live,
+                diasLimiteApartado = config.diasLimiteApartado,
+            )
         },
         ventasSemana,
         finanzas.observarStockBajo(umbral = 1).map { it.size },
@@ -129,6 +152,7 @@ class InicioViewModel @Inject constructor(
             pedidosHoy = extra.pedidosHoy,
             clientesActivos = extra.clientesActivos,
             actividad = extra.actividad,
+            cajasVencidas = extra.cajasVencidas,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
 

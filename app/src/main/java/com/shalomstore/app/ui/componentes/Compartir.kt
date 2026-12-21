@@ -27,6 +27,16 @@ fun abrirWhatsApp(contexto: Context, telefono: String?, texto: String) {
     }
 }
 
+/** Abre el perfil de TikTok del cliente: en la app de TikTok si está instalada; si no, en el navegador. */
+fun abrirPerfilTiktok(contexto: Context, usuario: String) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/@" + Uri.encode(usuario)))
+    try {
+        contexto.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        // Sin TikTok ni navegador no hay dónde abrirlo: no se hace nada.
+    }
+}
+
 fun compartirTexto(contexto: Context, texto: String) {
     contexto.startActivity(
         Intent.createChooser(

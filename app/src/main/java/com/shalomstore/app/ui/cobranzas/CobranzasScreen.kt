@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,8 +28,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.core.util.Fechas
 import com.shalomstore.app.domain.modelo.CajaAbierta
@@ -38,6 +41,7 @@ import com.shalomstore.app.domain.reglas.ReglasVentas
 import com.shalomstore.app.domain.repositorio.TiendaRepositorio
 import com.shalomstore.app.domain.repositorio.VentasRepositorio
 import com.shalomstore.app.ui.componentes.BotonContorno
+import com.shalomstore.app.ui.componentes.ChipFiltro
 import com.shalomstore.app.ui.componentes.EstadoVacio
 import com.shalomstore.app.ui.componentes.FotoRedonda
 import com.shalomstore.app.ui.componentes.InsigniaCaja
@@ -50,6 +54,7 @@ import com.shalomstore.app.ui.componentes.TextoDorado
 import com.shalomstore.app.ui.componentes.ViewModelBase
 import com.shalomstore.app.ui.componentes.abrirWhatsApp
 import com.shalomstore.app.ui.componentes.aparecer
+import com.shalomstore.app.ui.navegacion.RutaCobranzas
 import com.shalomstore.app.ui.tema.Estilos
 import com.shalomstore.app.ui.tema.IconosShalom
 import com.shalomstore.app.ui.tema.Paleta
@@ -61,9 +66,13 @@ import javax.inject.Inject
 
 @HiltViewModel
 class CobranzasViewModel @Inject constructor(
+    estadoGuardado: SavedStateHandle,
     ventas: VentasRepositorio,
     private val tienda: TiendaRepositorio,
 ) : ViewModelBase() {
+    /** Si se llegó desde el aviso del Inicio: la lista de cajas abre mostrando solo las vencidas. */
+    val abrirEnVencidas: Boolean = estadoGuardado.toRoute<RutaCobranzas>().soloVencidas
+
     val cajas: StateFlow<List<CajaAbierta>> = ventas.observarCajasAbiertas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val deudores: StateFlow<List<Deudor>> = ventas.observarDeudores()
@@ -88,7 +97,9 @@ fun CobranzasScreen(
     val config by viewModel.config.collectAsStateWithLifecycle()
     val contexto = LocalContext.current
     var pestana by rememberSaveable { mutableStateOf(0) }
-    val ahora = System.currentTimeMillis()
+    var soloVencidas by rememberSaveable { mutableStateOf(viewModel.abrirEnVencidas) }
+    val ahora = remember { System.currentTimeMillis() }
+    val vencidas = ReglasVentas.cajasVencidas(cajas, ahora, config.diasLimiteApartado)
 
     PantallaInterna(titulo = "Cajas y cobranzas", alVolver = alVolver) { relleno ->
         LazyColumn(
@@ -108,18 +119,48 @@ fun CobranzasScreen(
                 )
             }
             if (pestana == 0) {
-                if (cajas.isEmpty()) {
+                if (cajas.isNotEmpty()) {
                     item {
-                        EstadoVacio(
-                            titulo = "No hay cajas abiertas",
-                            texto = "Cuando se aparten prendas, cada caja aparece acá hasta que se entrega.",
-                            icono = IconosShalom.Caja,
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChipFiltro(texto = "Todas", elegido = !soloVencidas, alTocar = { soloVencidas = false }, cantidad = cajas.size)
+                            ChipFiltro(
+                                texto = "Vencidas",
+                                elegido = soloVencidas,
+                                alTocar = { soloVencidas = true },
+                                icono = IconosShalom.Reloj,
+                                colorIcono = Paleta.Coral,
+                                cantidad = vencidas.size,
+                            )
+                        }
                     }
                 }
-                itemsIndexed(cajas, key = { _, caja -> caja.clienteId }) { indice, caja ->
+                val visibles = if (soloVencidas) vencidas else cajas
+                if (visibles.isEmpty()) {
+                    item {
+                        if (soloVencidas && cajas.isNotEmpty()) {
+                            EstadoVacio(
+                                titulo = "Ninguna caja vencida",
+                                texto = "Todas las cajas abiertas están dentro de los ${config.diasLimiteApartado} días para pagar.",
+                                icono = IconosShalom.Check,
+                            )
+                        } else {
+                            EstadoVacio(
+                                titulo = "No hay cajas abiertas",
+                                texto = "Cuando se aparten prendas, cada caja aparece acá hasta que se entrega.",
+                                icono = IconosShalom.Caja,
+                            )
+                        }
+                    }
+                }
+                itemsIndexed(visibles, key = { _, caja -> caja.clienteId }) { indice, caja ->
                     val vencida = ReglasVentas.cajaVencida(caja.primerApartado, ahora, config.diasLimiteApartado)
-                    TarjetaCaja(caja, vencida, { alAbrirCliente(caja.clienteId) }, Modifier.aparecer(indice + 1))
+                    TarjetaCaja(
+                        caja = caja,
+                        vencida = vencida,
+                        diasAbierta = Fechas.diasEntre(caja.primerApartado, ahora),
+                        alTocar = { alAbrirCliente(caja.clienteId) },
+                        modifier = Modifier.aparecer(indice + 1),
+                    )
                 }
             } else {
                 if (deudores.isEmpty()) {
@@ -179,7 +220,7 @@ private fun ResumenCobranzas(cajas: List<CajaAbierta>, deudores: List<Deudor>, m
 }
 
 @Composable
-private fun TarjetaCaja(caja: CajaAbierta, vencida: Boolean, alTocar: () -> Unit, modifier: Modifier = Modifier) {
+private fun TarjetaCaja(caja: CajaAbierta, vencida: Boolean, diasAbierta: Long, alTocar: () -> Unit, modifier: Modifier = Modifier) {
     TarjetaShalom(
         modifier = modifier.fillMaxWidth(),
         alTocar = alTocar,
@@ -198,7 +239,11 @@ private fun TarjetaCaja(caja: CajaAbierta, vencida: Boolean, alTocar: () -> Unit
                 )
                 if (vencida) {
                     Spacer(Modifier.height(6.dp))
-                    Pildora(texto = "Vencida", color = Paleta.Coral, icono = IconosShalom.Reloj)
+                    Pildora(
+                        texto = if (diasAbierta == 1L) "Vencida · 1 día" else "Vencida · $diasAbierta días",
+                        color = Paleta.Coral,
+                        icono = IconosShalom.Reloj,
+                    )
                 }
             }
             Column(horizontalAlignment = Alignment.End) {

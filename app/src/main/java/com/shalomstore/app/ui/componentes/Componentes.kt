@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,6 +51,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -260,6 +263,35 @@ fun InsigniaCaja(numero: Int, modifier: Modifier = Modifier, grande: Boolean = f
         )
         Spacer(Modifier.width(if (grande) 8.dp else 5.dp))
         TextoDorado(texto = numero.toString(), estilo = if (grande) Estilos.cifra else Estilos.cifraChica.copy(fontSize = 15.sp, lineHeight = 18.sp))
+    }
+}
+
+/**
+ * Número de caja en grande, como una etiqueta colgante: "CAJA" arriba y el número en oro.
+ * Para cuando el número tiene que verse de un vistazo (la ficha del cliente).
+ */
+@Composable
+fun MedallaCaja(numero: Int, modifier: Modifier = Modifier) {
+    val forma = RoundedCornerShape(18.dp)
+    val texto = numero.toString()
+    Column(
+        modifier = modifier
+            .widthIn(min = 74.dp)
+            .clip(forma)
+            .background(Degradados.tarjetaDestacada)
+            .border(1.2.dp, Degradados.oro, forma)
+            .padding(start = 14.dp, end = 14.dp, top = 9.dp, bottom = 6.dp)
+            .clearAndSetSemantics { contentDescription = "Caja $numero" },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(text = "CAJA", style = Estilos.rotulo.copy(fontSize = 10.sp, letterSpacing = 3.sp), color = Paleta.OroClaro)
+        TextoDorado(
+            texto = texto,
+            estilo = Estilos.cifraGrande.copy(
+                fontSize = if (texto.length <= 3) 38.sp else 28.sp,
+                lineHeight = if (texto.length <= 3) 44.sp else 34.sp,
+            ),
+        )
     }
 }
 

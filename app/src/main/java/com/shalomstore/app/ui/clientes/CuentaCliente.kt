@@ -23,8 +23,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -42,10 +45,14 @@ import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.core.util.Fechas
 import com.shalomstore.app.domain.modelo.ClienteDetalle
 import com.shalomstore.app.domain.modelo.DatosEntrega
+import com.shalomstore.app.domain.modelo.EntradaHistorial
 import com.shalomstore.app.domain.modelo.EntregaVista
 import com.shalomstore.app.domain.modelo.ItemCajaVista
 import com.shalomstore.app.domain.modelo.PagoVista
+import com.shalomstore.app.domain.modelo.ResumenCompras
 import com.shalomstore.app.domain.modelo.SaldoCliente
+import com.shalomstore.app.domain.reglas.ReglasClientes
+import com.shalomstore.app.domain.reglas.ReglasInventario
 import com.shalomstore.app.domain.reglas.ReglasVentas
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.domain.repositorio.TiendaRepositorio
@@ -62,8 +69,10 @@ import com.shalomstore.app.ui.componentes.EstadoVacio
 import com.shalomstore.app.ui.componentes.FilaCasilla
 import com.shalomstore.app.ui.componentes.FilaDato
 import com.shalomstore.app.ui.componentes.FilaOpcion
+import com.shalomstore.app.ui.componentes.FotoCuadrada
 import com.shalomstore.app.ui.componentes.IconoEnCirculo
 import com.shalomstore.app.ui.componentes.Pildora
+import com.shalomstore.app.ui.componentes.PuntoDeColor
 import com.shalomstore.app.ui.componentes.Rotulo
 import com.shalomstore.app.ui.componentes.SelectorOpciones
 import com.shalomstore.app.ui.componentes.SelectorSegmentos
@@ -72,6 +81,7 @@ import com.shalomstore.app.ui.componentes.TarjetaShalom
 import com.shalomstore.app.ui.componentes.TextoDorado
 import com.shalomstore.app.ui.componentes.ViewModelBase
 import com.shalomstore.app.ui.componentes.abrirWhatsApp
+import com.shalomstore.app.ui.componentes.colorDePrenda
 import com.shalomstore.app.ui.navegacion.RutaClienteDetalle
 import com.shalomstore.app.ui.tema.Estilos
 import com.shalomstore.app.ui.tema.IconosShalom
@@ -79,6 +89,8 @@ import com.shalomstore.app.ui.tema.Paleta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -103,6 +115,14 @@ class CuentaClienteViewModel @Inject constructor(
     val pagos: StateFlow<List<PagoVista>> = ventas.observarPagos(clienteId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val entregas: StateFlow<List<EntregaVista>> = ventas.observarEntregas(clienteId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Prendas, lives y última compra, para la ficha. */
+    val resumen: StateFlow<ResumenCompras> = items.map { ReglasClientes.resumenCompras(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ResumenCompras())
+
+    /** Compras agrupadas por live (o por día) y entregas, del más nuevo al más viejo. */
+    val historial: StateFlow<List<EntradaHistorial>> = combine(items, entregas) { lista, hechas -> ReglasClientes.historial(lista, hechas) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun cancelarItem(itemId: String, motivo: String) {
@@ -170,7 +190,7 @@ class CuentaClienteViewModel @Inject constructor(
 fun CuentaCliente(cliente: ClienteDetalle, saldo: SaldoCliente, viewModel: CuentaClienteViewModel = hiltViewModel()) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val pagos by viewModel.pagos.collectAsStateWithLifecycle()
-    val entregas by viewModel.entregas.collectAsStateWithLifecycle()
+    val historial by viewModel.historial.collectAsStateWithLifecycle()
     val contexto = LocalContext.current
     var pestana by rememberSaveable { mutableStateOf(0) }
     var seleccion by remember { mutableStateOf(setOf<String>()) }
@@ -213,8 +233,7 @@ fun CuentaCliente(cliente: ClienteDetalle, saldo: SaldoCliente, viewModel: Cuent
             )
             1 -> PestanaPagos(pagos = pagos, alAnular = if (viewModel.puedeAnular) ({ pago -> pagoAAnular = pago }) else null)
             else -> PestanaHistorial(
-                items = items.filter { it.estado != EstadoItem.APARTADO },
-                entregas = entregas,
+                historial = historial,
                 alMarcarEntregada = viewModel::marcarEntregada,
                 alDevolver = if (viewModel.puedeEntregar) ({ item -> itemADevolver = item }) else null,
             )
@@ -318,7 +337,7 @@ private fun PestanaCaja(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (alEntregar != null) {
@@ -326,25 +345,26 @@ private fun PestanaCaja(
                 } else {
                     Spacer(Modifier.width(12.dp))
                 }
+                FotoCuadrada(ruta = item.fotoRuta, texto = "", tamano = 44.dp)
+                Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = (if (item.cantidad > 1) "${item.cantidad} × " else "") + item.descripcion,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Paleta.Marfil,
-                    )
+                    PrendaDeLaCaja(item)
                     Text(
                         text = listOfNotNull(Fechas.fecha(item.fechaApartado), item.transmisionTitulo).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = Paleta.TextoTenue,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.width(10.dp))
-                Text(Dinero.formatear(item.total()), style = Estilos.cifraChica.copy(fontSize = 15.sp), color = Paleta.Champagne)
-                if (alCancelar != null) {
-                    Spacer(Modifier.width(6.dp))
-                    BotonRedondo(icono = IconosShalom.Cerrar, descripcion = "Cancelar apartado", alTocar = { alCancelar(item) }, tamano = 34.dp)
+                Spacer(Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(Dinero.limpio(item.total()), style = Estilos.cifraChica.copy(fontSize = 15.sp, lineHeight = 19.sp), color = Paleta.Champagne)
+                    if (alCancelar != null) {
+                        BotonRedondo(icono = IconosShalom.Cerrar, descripcion = "Cancelar apartado", alTocar = { alCancelar(item) }, tamano = 30.dp)
+                    }
                 }
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(8.dp))
             }
         }
     }
@@ -436,80 +456,197 @@ private fun PestanaPagos(pagos: List<PagoVista>, alAnular: ((PagoVista) -> Unit)
     }
 }
 
+/**
+ * Historial del cliente, del más nuevo al más viejo: cada compra (por live o por día) con todas sus prendas
+ * y el estado de hoy de cada una, y las entregas y envíos con su seguimiento.
+ */
 @Composable
 private fun PestanaHistorial(
-    items: List<ItemCajaVista>,
-    entregas: List<EntregaVista>,
+    historial: List<EntradaHistorial>,
     alMarcarEntregada: (String) -> Unit,
     alDevolver: ((ItemCajaVista) -> Unit)?,
 ) {
-    if (items.isEmpty() && entregas.isEmpty()) {
-        EstadoVacio(titulo = "Sin historial todavía", texto = "Acá aparecen las entregas, envíos, cancelaciones y devoluciones.", icono = IconosShalom.Reloj)
+    if (historial.isEmpty()) {
+        EstadoVacio(
+            titulo = "Sin historial todavía",
+            texto = "Acá aparecen las compras de cada live, las entregas, los envíos y las devoluciones.",
+            icono = IconosShalom.Reloj,
+        )
         return
     }
-    entregas.forEach { entrega ->
-        TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconoEnCirculo(IconosShalom.Paquete, tamano = 38.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(entrega.tipo.etiqueta, style = MaterialTheme.typography.titleMedium, color = Paleta.Marfil)
-                    Text(Fechas.fecha(entrega.fecha), style = MaterialTheme.typography.bodySmall, color = Paleta.TextoTenue)
-                }
-                Pildora(
-                    texto = entrega.estado.etiqueta,
-                    color = if (entrega.estado == EstadoEntrega.DESPACHADA) Paleta.Ambar else Paleta.Jade,
+    historial.forEach { entrada ->
+        when (entrada) {
+            is EntradaHistorial.Compra -> TarjetaCompra(entrada, alDevolver)
+            is EntradaHistorial.Entrega -> TarjetaEntrega(entrada.entrega, alMarcarEntregada)
+        }
+    }
+}
+
+/** Una compra: el live (o "Fuera del live"), la fecha, cuántas prendas siguen y cuánto suman, y cada prenda. */
+@Composable
+private fun TarjetaCompra(compra: EntradaHistorial.Compra, alDevolver: ((ItemCajaVista) -> Unit)?) {
+    val enLive = compra.transmisionId != null
+    TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconoEnCirculo(if (enLive) IconosShalom.Live else IconosShalom.Etiqueta, tamano = 36.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = compra.transmisionTitulo ?: if (enLive) "Live" else "Compra fuera del live",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Paleta.Marfil,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = Fechas.fecha(compra.fecha) + " · " + if (compra.prendas == 1) "1 prenda" else "${compra.prendas} prendas",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Paleta.TextoTenue,
+                    maxLines = 1,
                 )
             }
-            Spacer(Modifier.height(10.dp))
-            FilaDato("Prendas", "${entrega.prendas} · ${Dinero.formatear(entrega.totalPrendas)}")
-            if (entrega.costoEnvio > 0) FilaDato("Envío", Dinero.formatear(entrega.costoEnvio))
-            val seguimiento = listOfNotNull(entrega.empresa, entrega.codigoSeguimiento, entrega.direccion).joinToString(" · ")
-            if (seguimiento.isNotEmpty()) {
-                Text(seguimiento, style = MaterialTheme.typography.bodySmall, color = Paleta.TextoSecundario)
+            Spacer(Modifier.width(8.dp))
+            TextoDorado(texto = Dinero.limpio(compra.total), estilo = Estilos.cifraChica.copy(fontSize = 16.sp, lineHeight = 20.sp))
+        }
+        Spacer(Modifier.height(6.dp))
+        compra.items.forEach { item ->
+            Separador()
+            FilaDelHistorial(item, alDevolver)
+        }
+    }
+}
+
+@Composable
+private fun FilaDelHistorial(item: ItemCajaVista, alDevolver: ((ItemCajaVista) -> Unit)?) {
+    val vigente = item.vigente()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FotoCuadrada(ruta = item.fotoRuta, texto = "", tamano = 40.dp, modifier = Modifier.graphicsLayer { alpha = if (vigente) 1f else 0.45f })
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            PrendaDeLaCaja(item, apagada = !vigente)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Pildora(texto = textoEstado(item.estado), color = colorEstado(item.estado))
+                val nota = listOfNotNull(item.fechaCierre?.let(Fechas::fecha), item.motivo).joinToString(" · ")
+                if (nota.isNotEmpty() && item.estado != EstadoItem.APARTADO) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = nota,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Paleta.TextoTenue,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            entrega.nota?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Paleta.TextoSecundario) }
-            if (entrega.estado == EstadoEntrega.DESPACHADA) {
-                Spacer(Modifier.height(10.dp))
-                BotonContorno(texto = "Marcar como recibido", alTocar = { alMarcarEntregada(entrega.id) }, icono = IconosShalom.Check)
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = Dinero.limpio(item.total()),
+                style = Estilos.cifraChica.copy(
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
+                    textDecoration = if (vigente) TextDecoration.None else TextDecoration.LineThrough,
+                ),
+                color = if (vigente) Paleta.Champagne else Paleta.TextoTenue,
+                maxLines = 1,
+            )
+            if (alDevolver != null && item.estado == EstadoItem.ENTREGADO) {
+                Text(
+                    text = "DEVOLUCIÓN",
+                    style = Estilos.rotulo.copy(fontSize = 10.sp),
+                    color = Paleta.OroClaro,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { alDevolver(item) }
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                )
             }
         }
     }
-    if (items.isNotEmpty()) {
-        TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(vertical = 8.dp, horizontal = 14.dp)) {
-            items.forEachIndexed { indice, item ->
-                if (indice > 0) Separador()
-                val entregado = item.estado == EstadoItem.ENTREGADO
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(item.descripcion, style = MaterialTheme.typography.bodyMedium, color = Paleta.Marfil)
-                        Text(
-                            text = listOfNotNull(item.estado.etiqueta, item.fechaCierre?.let(Fechas::fecha), item.motivo).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (entregado) Paleta.Jade else Paleta.Coral,
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(Dinero.formatear(item.total()), style = Estilos.cifraChica.copy(fontSize = 15.sp), color = Paleta.Champagne)
-                    if (alDevolver != null && entregado) {
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "DEVOLUCIÓN",
-                            style = Estilos.rotulo.copy(fontSize = 10.sp),
-                            color = Paleta.OroClaro,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { alDevolver(item) }
-                                .padding(horizontal = 6.dp, vertical = 6.dp),
-                        )
-                    }
-                }
+}
+
+/** El estado de hoy de una prenda comprada, como se dice en la tienda. */
+private fun textoEstado(estado: EstadoItem): String = when (estado) {
+    EstadoItem.APARTADO -> "En la caja"
+    else -> estado.etiqueta
+}
+
+private fun colorEstado(estado: EstadoItem): Color = when (estado) {
+    EstadoItem.APARTADO -> Paleta.OroClaro
+    EstadoItem.ENTREGADO -> Paleta.Jade
+    EstadoItem.CANCELADO -> Paleta.TextoTenue
+    EstadoItem.DEVUELTO -> Paleta.Coral
+}
+
+/** Una entrega en mano, un envío o un punto de encuentro, con su seguimiento. */
+@Composable
+private fun TarjetaEntrega(entrega: EntregaVista, alMarcarEntregada: (String) -> Unit) {
+    TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconoEnCirculo(IconosShalom.Paquete, tamano = 36.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(entrega.tipo.etiqueta, style = MaterialTheme.typography.titleSmall, color = Paleta.Marfil)
+                Text(
+                    text = Fechas.fecha(entrega.fecha) + " · " + if (entrega.prendas == 1) "1 prenda" else "${entrega.prendas} prendas",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Paleta.TextoTenue,
+                )
             }
+            Pildora(
+                texto = entrega.estado.etiqueta,
+                color = if (entrega.estado == EstadoEntrega.DESPACHADA) Paleta.Ambar else Paleta.Jade,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        FilaDato("Prendas", Dinero.formatear(entrega.totalPrendas))
+        if (entrega.costoEnvio > 0) FilaDato("Envío", Dinero.formatear(entrega.costoEnvio))
+        val seguimiento = listOfNotNull(entrega.empresa, entrega.codigoSeguimiento, entrega.direccion).joinToString(" · ")
+        if (seguimiento.isNotEmpty()) {
+            Text(seguimiento, style = MaterialTheme.typography.bodySmall, color = Paleta.TextoSecundario)
+        }
+        entrega.nota?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Paleta.TextoSecundario) }
+        if (entrega.estado == EstadoEntrega.DESPACHADA) {
+            Spacer(Modifier.height(10.dp))
+            BotonContorno(texto = "Marcar como recibido", alTocar = { alMarcarEntregada(entrega.id) }, icono = IconosShalom.Check)
+        }
+    }
+}
+
+/**
+ * La prenda en dos renglones: el nombre (con la cantidad si es más de una) y, abajo, talle y color
+ * con el punto del color real. [apagada]: cancelada o devuelta.
+ */
+@Composable
+private fun PrendaDeLaCaja(item: ItemCajaVista, apagada: Boolean = false) {
+    val (nombre, detalle) = ReglasInventario.partesDescripcion(item.descripcion)
+    Text(
+        text = (if (item.cantidad > 1) "${item.cantidad} × " else "") + nombre,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (apagada) Paleta.TextoSecundario else Paleta.Marfil,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+    if (detalle != null) {
+        val color = detalle.substringAfterLast(" · ").takeIf { colorDePrenda(it) != null }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (color != null) {
+                PuntoDeColor(color, tamano = 9.dp)
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text = detalle,
+                style = MaterialTheme.typography.bodySmall,
+                color = Paleta.TextoSecundario,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

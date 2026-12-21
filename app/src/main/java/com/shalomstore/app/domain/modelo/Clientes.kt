@@ -2,6 +2,50 @@ package com.shalomstore.app.domain.modelo
 
 import com.shalomstore.app.core.modelo.EstadoCliente
 
+/** Filtros de la lista de clientes. */
+enum class FiltroClientes(val etiqueta: String) {
+    TODOS("Todos"),
+    DEBEN("Deben"),
+    CAJA_ABIERTA("Caja abierta"),
+    BLOQUEADOS("Bloqueados"),
+}
+
+/** Cómo compra un cliente, sin contar lo cancelado ni lo devuelto. */
+data class ResumenCompras(
+    /** Prendas apartadas o entregadas. */
+    val prendas: Int = 0,
+    /** Centavos. */
+    val total: Long = 0,
+    /** En cuántos lives distintos compró. */
+    val lives: Int = 0,
+    val ultimaCompra: Long? = null,
+)
+
+/** Un momento del historial del cliente. */
+sealed interface EntradaHistorial {
+    val fecha: Long
+
+    /** Lo que compró en un live (o un mismo día fuera del live), con el estado de hoy de cada prenda. */
+    data class Compra(
+        /** Cuándo apartó la primera prenda de esa compra. */
+        override val fecha: Long,
+        val transmisionId: String?,
+        val transmisionTitulo: String?,
+        val items: List<ItemCajaVista>,
+    ) : EntradaHistorial {
+        /** Prendas que siguen sumando (sin canceladas ni devueltas). */
+        val prendas: Int get() = items.filter { it.vigente() }.sumOf { it.cantidad }
+
+        /** Centavos, sin canceladas ni devueltas. */
+        val total: Long get() = items.filter { it.vigente() }.sumOf { it.total() }
+    }
+
+    /** Una entrega en mano, un envío o un punto de encuentro. */
+    data class Entrega(val entrega: EntregaVista) : EntradaHistorial {
+        override val fecha: Long get() = entrega.fecha
+    }
+}
+
 /** Fila de la lista de clientes. */
 data class ClienteResumen(
     val id: String,

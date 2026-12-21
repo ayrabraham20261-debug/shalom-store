@@ -136,7 +136,8 @@ fun ShalomNavHost(
                 InicioScreen(
                     alIrAlLive = { irAPestana(RutaLive) },
                     alNuevoCliente = { navController.navigate(RutaClienteForm()) },
-                    alIrACobranzas = { navController.navigate(RutaCobranzas) },
+                    alIrACobranzas = { navController.navigate(RutaCobranzas()) },
+                    alVerCajasVencidas = { navController.navigate(RutaCobranzas(soloVencidas = true)) },
                     alIrAReportes = { navController.navigate(RutaReportes) },
                     alIrAInventario = { irAPestana(RutaInventario) },
                     alIrAClientes = { irAPestana(RutaClientes) },
@@ -238,7 +239,7 @@ fun ShalomNavHost(
                     usuario = if (perfilesActivos) "${sesion.nombre} · ${sesion.rol.etiqueta}" else null,
                     opciones = listOfNotNull(
                         OpcionMenu("Cajas y cobranzas", "Cajas abiertas, vencidas y deudores", IconosShalom.Caja) {
-                            navController.navigate(RutaCobranzas)
+                            navController.navigate(RutaCobranzas())
                         }.takeIf { puede(Permiso.REGISTRAR_PAGOS, Permiso.VER_REPORTES) },
                         OpcionMenu("Reportes", "Ventas, ganancias, lives y lo más vendido", IconosShalom.Grafico) {
                             navController.navigate(RutaReportes)

@@ -38,6 +38,9 @@ class DineroTest {
     fun formatosCortosParaTablerosYGraficos() {
         assertEquals("$ 58.000", Dinero.entero(5_800_000).replace('\u00A0', ' '))
         assertEquals("$ 1.501", Dinero.entero(150_050).replace('\u00A0', ' '))
+        // En las listas: sin ",00", pero sin redondear cuando hay centavos.
+        assertEquals("$ 50.500", Dinero.limpio(5_050_000).replace('\u00A0', ' '))
+        assertEquals(Dinero.formatear(150_050), Dinero.limpio(150_050))
         assertEquals("$ 950", Dinero.compacto(95_000))
         assertEquals("$ 1,5 mil", Dinero.compacto(150_000))
         assertEquals("$ 45 mil", Dinero.compacto(4_500_000))

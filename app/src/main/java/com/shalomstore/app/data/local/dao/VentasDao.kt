@@ -30,10 +30,12 @@ private const val SELECT_TRANSMISION = """
 private const val SELECT_ITEM = """
     SELECT i.id, i.clienteId, i.numeroCaja, c.nombre AS clienteNombre, i.descripcion, i.cantidad, i.precioUnitario,
            i.descuento, i.estado, i.transmisionId, t.titulo AS transmisionTitulo, i.entregaId, i.fechaApartado,
-           i.fechaCierre, i.varianteId, i.productoId, i.motivo
+           i.fechaCierre, i.varianteId, i.productoId, i.motivo, fp.rutaLocal AS fotoRuta
     FROM items_caja i
     JOIN clientes c ON c.id = i.clienteId
     LEFT JOIN transmisiones t ON t.id = i.transmisionId
+    LEFT JOIN productos p ON p.id = i.productoId
+    LEFT JOIN fotos fp ON fp.id = p.fotoId
 """
 
 @Dao

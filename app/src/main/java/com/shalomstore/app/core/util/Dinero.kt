@@ -17,6 +17,9 @@ object Dinero {
     fun formatear(centavos: Long): String =
         NumberFormat.getCurrencyInstance(argentina).format(BigDecimal.valueOf(centavos, 2))
 
+    /** Para listas: sin ",00" cuando no hay centavos ("$ 50.500"), y exacto cuando los hay ("$ 50.500,50"). */
+    fun limpio(centavos: Long): String = if (centavos % 100 == 0L) entero(centavos) else formatear(centavos)
+
     /** Sin centavos, para cifras grandes de los tableros: 5800000 → "$ 58.000" (redondea al peso). */
     fun entero(centavos: Long): String {
         val pesos = BigDecimal.valueOf(centavos, 2).setScale(0, RoundingMode.HALF_UP)

@@ -34,8 +34,9 @@ data class RutaProductoDetalle(val productoId: String)
 @Serializable
 data class RutaTransmision(val transmisionId: String)
 
+/** [soloVencidas]: abre la lista de cajas mostrando solo las vencidas (desde el aviso del Inicio). */
 @Serializable
-data object RutaCobranzas
+data class RutaCobranzas(val soloVencidas: Boolean = false)
 
 @Serializable
 data object RutaGastos

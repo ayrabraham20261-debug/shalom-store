@@ -110,23 +110,32 @@ object DatosDeMuestra {
         // Clientes con su número de caja
         val clientesCreados = clientes.map { d.clientes().crear(it) }
 
+        // Un live de hace 9 días: Valentina retiró lo suyo y canceló un buzo; a Sofía le quedó
+        // una remera apartada, así su caja queda vencida (el plazo para pagar es de 7 días).
+        val livePasado = d.ventas().iniciarLive("Live del domingo")
+        val valentina = clientesCreados[0].id
+        val sweater = apartar(d, valentina, productos[5], livePasado)
+        val jean = apartar(d, valentina, productos[2], livePasado)
+        val buzo = apartar(d, valentina, productos[7], livePasado)
+        apartar(d, clientesCreados[2].id, productos[3], livePasado)
+        d.ventas().finalizarLive(livePasado)
+        d.ventas().cancelarApartado(buzo, "Le quedaba grande")
+        val retiro = d.ventas().crearEntrega(valentina, listOf(sweater, jean), DatosEntrega(TipoEntrega.RETIRO))
+        val pagoDelDomingo = d.ventas().registrarPago(valentina, TipoPago.PAGO, 85_000_00, MetodoPago.EFECTIVO, "", "Lo del domingo")
+        // Las fechas se corren para atrás directo en la base (solo en estos datos de muestra).
+        val base = d.baseDeDatos().openHelper.writableDatabase
+        base.execSQL("UPDATE transmisiones SET inicio = inicio - ?, fin = fin - ? WHERE id = ?", arrayOf<Any>(9 * DIA, 9 * DIA, livePasado))
+        base.execSQL("UPDATE items_caja SET fechaApartado = fechaApartado - ? WHERE transmisionId = ?", arrayOf<Any>(9 * DIA, livePasado))
+        base.execSQL("UPDATE items_caja SET fechaCierre = fechaCierre - ? WHERE id = ?", arrayOf<Any>(8 * DIA, buzo))
+        base.execSQL("UPDATE items_caja SET fechaCierre = fechaCierre - ? WHERE entregaId = ?", arrayOf<Any>(7 * DIA, retiro))
+        base.execSQL("UPDATE entregas SET fecha = fecha - ? WHERE id = ?", arrayOf<Any>(7 * DIA, retiro))
+        base.execSQL("UPDATE pagos SET fecha = fecha - ? WHERE id = ?", arrayOf<Any>(7 * DIA, pagoDelDomingo))
+
         // Live en curso con prendas apartadas
         val live = d.ventas().iniciarLive("Live de los jueves")
         val ventas = listOf(0 to 0, 0 to 3, 1 to 1, 2 to 2, 3 to 5, 4 to 7, 5 to 6, 1 to 3, 0 to 6, 2 to 4)
         for ((indiceCliente, indicePrenda) in ventas) {
-            val (prenda, productoId) = productos[indicePrenda]
-            val variante = d.inventario().variantes(productoId).first { it.stock > 0 }
-            d.ventas().apartar(
-                SolicitudApartado(
-                    clienteId = clientesCreados[indiceCliente].id,
-                    productoId = productoId,
-                    varianteId = variante.id,
-                    descripcion = ReglasInventario.descripcion(prenda.nombre, variante.talle, variante.color),
-                    cantidad = 1,
-                    precioUnitario = prenda.precio,
-                    transmisionId = live,
-                ),
-            )
+            apartar(d, clientesCreados[indiceCliente].id, productos[indicePrenda], live)
         }
 
         // Pagos: una clienta pagó todo, otras dejaron una seña
@@ -158,5 +167,22 @@ object DatosDeMuestra {
         d.usuarios().guardar(null, DatosUsuario("Rocío", Rol.VENDEDOR, Rol.VENDEDOR.permisosPorDefecto()), "1357")
         d.usuarios().guardar(null, DatosUsuario("Tomás", Rol.ENCARGADO, Rol.ENCARGADO.permisosPorDefecto()), "8642")
         d.acceso().bloquear()
+    }
+
+    /** Aparta una unidad del primer talle y color con stock. Devuelve el id de la prenda en la caja. */
+    private suspend fun apartar(d: AccesoDepuracion, clienteId: String, prenda: Pair<Prenda, String>, live: String): String {
+        val (datos, productoId) = prenda
+        val variante = d.inventario().variantes(productoId).first { it.stock > 0 }
+        return d.ventas().apartar(
+            SolicitudApartado(
+                clienteId = clienteId,
+                productoId = productoId,
+                varianteId = variante.id,
+                descripcion = ReglasInventario.descripcion(datos.nombre, variante.talle, variante.color),
+                cantidad = 1,
+                precioUnitario = datos.precio,
+                transmisionId = live,
+            ),
+        )
     }
 }

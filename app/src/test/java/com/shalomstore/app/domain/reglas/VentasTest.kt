@@ -4,6 +4,7 @@ import com.shalomstore.app.core.modelo.EstadoEntrega
 import com.shalomstore.app.core.modelo.EstadoItem
 import com.shalomstore.app.core.modelo.TipoEntrega
 import com.shalomstore.app.core.util.Fechas
+import com.shalomstore.app.domain.modelo.CajaAbierta
 import com.shalomstore.app.domain.modelo.DatosEntrega
 import com.shalomstore.app.domain.modelo.ItemCajaVista
 import com.shalomstore.app.domain.modelo.SaldoCliente
@@ -50,6 +51,20 @@ class VentasTest {
         val inicio = 1_000_000L
         assertFalse(ReglasVentas.cajaVencida(inicio, inicio + 6 * Fechas.MS_POR_DIA, diasLimite = 7))
         assertTrue(ReglasVentas.cajaVencida(inicio, inicio + 7 * Fechas.MS_POR_DIA, diasLimite = 7))
+    }
+
+    @Test
+    fun separaLasCajasVencidasParaElAviso() {
+        val ahora = 100 * Fechas.MS_POR_DIA
+        fun caja(numero: Int, diasAbierta: Int, saldo: Long) = CajaAbierta(
+            clienteId = "c$numero", numeroCaja = numero, nombre = "Clienta $numero", usuarioTiktok = null, telefono = null,
+            fotoRuta = null, prendas = 1, totalApartado = 1_000_000, saldo = saldo,
+            primerApartado = ahora - diasAbierta * Fechas.MS_POR_DIA,
+        )
+        val cajas = listOf(caja(1, diasAbierta = 9, saldo = 500_000), caja(2, diasAbierta = 2, saldo = 1_000_000), caja(3, diasAbierta = 7, saldo = 0))
+        // Vence por los días desde la primera prenda, igual que la píldora "Vencida" de Cobranzas.
+        assertEquals(listOf(1, 3), ReglasVentas.cajasVencidas(cajas, ahora, diasLimite = 7).map { it.numeroCaja })
+        assertEquals(emptyList<CajaAbierta>(), ReglasVentas.cajasVencidas(cajas, ahora, diasLimite = 30))
     }
 
     @Test

@@ -69,14 +69,15 @@ private fun saludo(hora: Int): String = when (hora) {
 }
 
 /**
- * Tablero de inicio: lo vendido hoy con la tendencia de la semana, los accesos rápidos, el live,
- * la ganancia del mes, los números de la tienda y lo último que pasó.
+ * Tablero de inicio: lo vendido hoy con la tendencia de la semana, los accesos rápidos, el aviso de cajas
+ * vencidas, el live, la ganancia del mes, los números de la tienda y lo último que pasó.
  */
 @Composable
 fun InicioScreen(
     alIrAlLive: () -> Unit,
     alNuevoCliente: () -> Unit,
     alIrACobranzas: () -> Unit,
+    alVerCajasVencidas: () -> Unit,
     alIrAReportes: () -> Unit,
     alIrAInventario: () -> Unit,
     alIrAClientes: () -> Unit,
@@ -120,6 +121,9 @@ fun InicioScreen(
                         AtajoRedondo("Inventario", IconosShalom.Percha, alIrAInventario, Modifier.weight(1f))
                     }
                 }
+            }
+            if (estado.cajasVencidas > 0) {
+                item { AvisoCajasVencidas(estado.cajasVencidas, estado.diasLimiteApartado, alVerCajasVencidas, Modifier.aparecer(2)) }
             }
             item { TarjetaLive(estado, viewModel.verNumeros, alIrAlLive, Modifier.aparecer(2)) }
             estado.mes?.let { mes ->
@@ -300,6 +304,31 @@ private fun DatoLive(titulo: String, valor: String, modifier: Modifier = Modifie
 }
 
 /** Ganancia del mes (ventas − costo de la ropa vendida − gastos), con el margen. Solo para quien ve ganancias. */
+/** Para que no se olviden: cuántas cajas pasaron el plazo para pagar. Tocándolo se ven solo esas. */
+@Composable
+private fun AvisoCajasVencidas(cantidad: Int, diasLimite: Int, alTocar: () -> Unit, modifier: Modifier = Modifier) {
+    TarjetaShalom(modifier = modifier.fillMaxWidth(), alTocar = alTocar, relleno = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconoEnCirculo(IconosShalom.Reloj, tamano = 42.dp, color = Paleta.Coral)
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (cantidad == 1) "1 caja vencida" else "$cantidad cajas vencidas",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Paleta.Marfil,
+                )
+                Text(
+                    text = "Tienen prendas apartadas hace $diasLimite días o más. Tocá para verlas.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Paleta.TextoSecundario,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(imageVector = IconosShalom.Adelante, contentDescription = null, tint = Paleta.OroClaro, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
 @Composable
 private fun TarjetaGananciaMes(mes: ResumenPeriodo, alTocar: () -> Unit, modifier: Modifier = Modifier) {
     val ganancia = mes.ganancia()

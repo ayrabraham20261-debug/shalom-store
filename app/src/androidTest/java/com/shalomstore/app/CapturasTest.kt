@@ -70,7 +70,18 @@ class CapturasTest {
                 esperar(By.text("Inventario"))
                 Thread.sleep(1_500)
             }
-            paso("inicio-abajo") { desplazar() }
+            // Aviso de cajas vencidas: lleva a Cobranzas mostrando solo esas.
+            paso("cobranzas-vencidas") {
+                val aviso = By.textContains("vencida")
+                if (!dispositivo.wait(Until.hasObject(aviso), 4_000)) desplazar()
+                tocar(aviso)
+                esperar(By.text("Cajas y cobranzas"))
+            }
+            volver()
+            paso("inicio-abajo") {
+                desplazar(arriba = true)
+                desplazar()
+            }
             paso("inicio-actividad") { desplazar() }
             paso("inicio-actividad-abajo") { desplazar() }
 
@@ -78,7 +89,10 @@ class CapturasTest {
             paso("live-apartados") { desplazar() }
 
             paso("clientes") { pestana("Clientes") }
+            // Filtros de la lista: los que deben, con su total.
+            paso("clientes-deben") { tocar(By.text("Deben")) }
             paso("cliente-detalle") {
+                tocar(By.text("Todos"))
                 tocar(By.text("Valentina Gómez"))
                 esperar(By.text("Caja 1"))
             }
@@ -88,12 +102,27 @@ class CapturasTest {
                 tocar(By.text("Pagos"))
                 desplazar()
             }
+            // Historial: cada live con sus prendas y su estado de hoy, y las entregas.
+            paso("cliente-historial") {
+                desplazar(arriba = true)
+                tocar(By.text("Historial"))
+                desplazar()
+            }
+            paso("cliente-historial-abajo") { desplazar() }
             // Ventana para cobrar (pagos, señas y reintegros).
             paso("cliente-cobrar") {
+                desplazar(arriba = true)
                 desplazar(arriba = true)
                 tocar(boton("Cobrar"))
                 esperar(By.text("Registrar pago"))
             }
+            volver()
+            // Formulario para editar al cliente, por secciones.
+            paso("cliente-editar") {
+                tocar(By.desc("Editar"))
+                esperar(By.text("Editar cliente"))
+            }
+            paso("cliente-editar-abajo") { desplazar() }
             volver()
             volver()
             // Formulario de cliente nuevo (campos de la casa).

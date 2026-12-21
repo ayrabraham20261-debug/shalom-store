@@ -82,6 +82,16 @@ object ReglasInventario {
     fun descripcion(nombre: String, talle: String, color: String): String =
         listOfNotNull(nombre, talle.takeUnless(::esUnico), color.takeUnless(::esUnico)).joinToString(" · ")
 
+    /**
+     * Separa la descripción guardada en la caja en el nombre y el resto, para mostrarlos en dos renglones:
+     * "Remera oversize · M · Negro" → ("Remera oversize", "M · Negro"). Sin talle ni color, el resto es null.
+     */
+    fun partesDescripcion(descripcion: String): Pair<String, String?> {
+        val partes = descripcion.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
+        if (partes.isEmpty()) return descripcion.trim() to null
+        return partes.first() to partes.drop(1).joinToString(" · ").ifEmpty { null }
+    }
+
     /** "M · Negro", o "Única" si no tiene talle ni color. */
     fun textoVariante(talle: String, color: String): String =
         listOfNotNull(talle.takeUnless(::esUnico), color.takeUnless(::esUnico)).joinToString(" · ").ifEmpty { "Única" }

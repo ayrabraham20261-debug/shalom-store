@@ -38,9 +38,14 @@ data class ItemCajaVista(
     val varianteId: String?,
     val productoId: String?,
     val motivo: String?,
+    /** Foto de la prenda (la del inventario); null en las prendas sueltas o sin foto. */
+    val fotoRuta: String? = null,
 ) {
     /** Total de la línea en centavos. */
     fun total(): Long = cantidad * precioUnitario - descuento
+
+    /** true si la prenda suma en la cuenta: apartada o entregada (no cancelada ni devuelta). */
+    fun vigente(): Boolean = estado == EstadoItem.APARTADO || estado == EstadoItem.ENTREGADO
 }
 
 /** Cliente con prendas apartadas esperando entrega. */

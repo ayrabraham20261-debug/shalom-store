@@ -594,7 +594,8 @@ fun Pildora(texto: String, modifier: Modifier = Modifier, color: Color = Paleta.
 
 /**
  * Filtro elegible (categorías, períodos): dorado lleno si está elegido, contorno fino si no.
- * Puede llevar un [icono] chico (por ejemplo, el aviso de "Poco stock") o un [punto] de color (los colores de una prenda).
+ * Puede llevar un [icono] chico (por ejemplo, el aviso de "Poco stock") o un [punto] de color (los colores de una prenda),
+ * y una [cantidad] al final (cuántos hay en ese filtro).
  */
 @Composable
 fun ChipFiltro(
@@ -605,6 +606,7 @@ fun ChipFiltro(
     icono: ImageVector? = null,
     colorIcono: Color = Paleta.Ambar,
     punto: Color? = null,
+    cantidad: Int? = null,
 ) {
     Row(
         modifier = modifier
@@ -641,6 +643,15 @@ fun ChipFiltro(
             color = if (elegido) Paleta.SobreOro else Paleta.TextoSecundario,
             maxLines = 1,
         )
+        if (cantidad != null) {
+            Spacer(Modifier.width(7.dp))
+            Text(
+                text = cantidad.toString(),
+                style = Estilos.rotulo.copy(fontSize = 12.sp, letterSpacing = 0.4.sp, fontWeight = FontWeight.Bold),
+                color = if (elegido) Paleta.SobreOro.copy(alpha = 0.62f) else Paleta.TextoTenue,
+                maxLines = 1,
+            )
+        }
     }
 }
 

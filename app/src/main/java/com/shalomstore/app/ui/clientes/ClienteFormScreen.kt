@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +34,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.shalomstore.app.core.modelo.TipoFoto
 import com.shalomstore.app.domain.modelo.DatosCliente
+import com.shalomstore.app.domain.reglas.ReglasClientes
 import com.shalomstore.app.domain.repositorio.ClientesRepositorio
 import com.shalomstore.app.domain.repositorio.FotosRepositorio
 import com.shalomstore.app.domain.repositorio.TiendaRepositorio
@@ -40,10 +44,13 @@ import com.shalomstore.app.ui.componentes.CampoTexto
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.FotoRedonda
-import com.shalomstore.app.ui.componentes.InsigniaCaja
+import com.shalomstore.app.ui.componentes.IconoEnCirculo
 import com.shalomstore.app.ui.componentes.InterruptorShalom
+import com.shalomstore.app.ui.componentes.MedallaCaja
 import com.shalomstore.app.ui.componentes.PantallaInterna
+import com.shalomstore.app.ui.componentes.Rotulo
 import com.shalomstore.app.ui.componentes.TarjetaShalom
+import com.shalomstore.app.ui.componentes.TituloSeccion
 import com.shalomstore.app.ui.componentes.ViewModelBase
 import com.shalomstore.app.ui.navegacion.RutaClienteForm
 import com.shalomstore.app.ui.tema.IconosShalom
@@ -213,74 +220,113 @@ fun ClienteFormScreen(
                 .padding(relleno)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                FotoRedonda(ruta = estado.fotoRuta, nombre = estado.nombre.ifBlank { "?" }, tamano = 96.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Foto (opcional)", style = MaterialTheme.typography.labelLarge)
-                    if (estado.procesandoFoto) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                    } else {
-                        BotonesFoto(alElegirFoto = viewModel::fotoElegida, crearDestinoCamara = viewModel::nuevoDestinoCamara)
+            TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FotoRedonda(ruta = estado.fotoRuta, nombre = estado.nombre.ifBlank { "?" }, tamano = 96.dp)
+                    Spacer(Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Rotulo("Foto del cliente", color = Paleta.OroClaro)
+                        Text(
+                            text = "Opcional. Ayuda a reconocerlo rápido en el live y en las entregas.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Paleta.TextoSecundario,
+                        )
                     }
+                }
+                Spacer(Modifier.height(14.dp))
+                if (estado.procesandoFoto) {
+                    CircularProgressIndicator(color = Paleta.Oro, trackColor = Paleta.Borde, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
+                } else {
+                    BotonesFoto(alElegirFoto = viewModel::fotoElegida, crearDestinoCamara = viewModel::nuevoDestinoCamara)
                 }
             }
 
             val numeroCaja = estado.numeroCaja
             if (!estado.esNuevo && numeroCaja != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    InsigniaCaja(numero = numeroCaja, grande = true)
-                    Text("Número permanente", style = MaterialTheme.typography.bodySmall)
+                TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MedallaCaja(numero = numeroCaja)
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Rotulo("Número permanente", color = Paleta.OroClaro)
+                            Text(
+                                text = "No cambia nunca, ni aunque el cliente se dé de baja.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Paleta.TextoSecundario,
+                            )
+                        }
+                    }
                 }
             } else {
                 TarjetaNumeroCaja(estado = estado, alCambiar = viewModel::cambiar)
             }
 
-            CampoTexto(
-                valor = estado.nombre,
-                alCambiar = { texto -> viewModel.cambiar { it.copy(nombre = texto) } },
-                etiqueta = "Nombre *",
-                mayusculas = KeyboardCapitalization.Words,
-            )
-            CampoTexto(
-                valor = estado.apodo,
-                alCambiar = { texto -> viewModel.cambiar { it.copy(apodo = texto) } },
-                etiqueta = "Apodo",
-                mayusculas = KeyboardCapitalization.Words,
-            )
-            CampoTexto(
-                valor = estado.usuarioTiktok,
-                alCambiar = { texto -> viewModel.cambiar { it.copy(usuarioTiktok = texto.removePrefix("@").trim()) } },
-                etiqueta = "Usuario de TikTok",
-                prefijo = "@",
-                mayusculas = KeyboardCapitalization.None,
-            )
-            CampoTexto(
-                valor = estado.telefono,
-                alCambiar = { texto -> viewModel.cambiar { it.copy(telefono = texto) } },
-                etiqueta = "Teléfono / WhatsApp",
-                teclado = KeyboardType.Phone,
-                ayuda = "Con código de área, sin 0 ni 15. Ej.: 11 2345 6789",
-            )
-            CampoTexto(
-                valor = estado.direccion,
-                alCambiar = { texto -> viewModel.cambiar { it.copy(direccion = texto) } },
-                etiqueta = "Dirección (para envíos)",
-            )
-            CampoTexto(
-                valor = estado.localidad,
-                alCambiar = { texto -> viewModel.cambiar { it.copy(localidad = texto) } },
-                etiqueta = "Localidad",
-                mayusculas = KeyboardCapitalization.Words,
-            )
-            CampoTexto(
-                valor = estado.notas,
-                alCambiar = { texto -> viewModel.cambiar { it.copy(notas = texto) } },
-                etiqueta = "Notas",
-                unaLinea = false,
-            )
+            TituloSeccion("Quién es")
+            TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    CampoTexto(
+                        valor = estado.nombre,
+                        alCambiar = { texto -> viewModel.cambiar { it.copy(nombre = texto) } },
+                        etiqueta = "Nombre *",
+                        mayusculas = KeyboardCapitalization.Words,
+                    )
+                    CampoTexto(
+                        valor = estado.apodo,
+                        alCambiar = { texto -> viewModel.cambiar { it.copy(apodo = texto) } },
+                        etiqueta = "Apodo",
+                        mayusculas = KeyboardCapitalization.Words,
+                        ayuda = "Como la llaman en el live (opcional).",
+                    )
+                    CampoTexto(
+                        valor = estado.usuarioTiktok,
+                        alCambiar = { texto -> viewModel.cambiar { it.copy(usuarioTiktok = texto.removePrefix("@").trim()) } },
+                        etiqueta = "Usuario de TikTok",
+                        prefijo = "@",
+                        mayusculas = KeyboardCapitalization.None,
+                        error = ReglasClientes.problemaTiktok(estado.usuarioTiktok),
+                    )
+                }
+            }
+
+            TituloSeccion("Contacto y envíos")
+            TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    CampoTexto(
+                        valor = estado.telefono,
+                        alCambiar = { texto -> viewModel.cambiar { it.copy(telefono = texto) } },
+                        etiqueta = "Teléfono / WhatsApp",
+                        teclado = KeyboardType.Phone,
+                        ayuda = "Con código de área, sin 0 ni 15. Ej.: 11 2345 6789",
+                    )
+                    CampoTexto(
+                        valor = estado.direccion,
+                        alCambiar = { texto -> viewModel.cambiar { it.copy(direccion = texto) } },
+                        etiqueta = "Dirección (para envíos)",
+                    )
+                    CampoTexto(
+                        valor = estado.localidad,
+                        alCambiar = { texto -> viewModel.cambiar { it.copy(localidad = texto) } },
+                        etiqueta = "Localidad",
+                        mayusculas = KeyboardCapitalization.Words,
+                    )
+                }
+            }
+
+            TituloSeccion("Notas")
+            TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+                CampoTexto(
+                    valor = estado.notas,
+                    alCambiar = { texto -> viewModel.cambiar { it.copy(notas = texto) } },
+                    etiqueta = "Notas",
+                    unaLinea = false,
+                    ayuda = "Talles que usa, horarios para entregar, lo que sirva recordar.",
+                )
+            }
+
+            Spacer(Modifier.height(4.dp))
             BotonDorado(
                 texto = if (estado.guardando) "Guardando…" else "Guardar cliente",
                 alTocar = viewModel::guardar,
@@ -295,18 +341,21 @@ fun ClienteFormScreen(
 @Composable
 private fun TarjetaNumeroCaja(estado: FormClienteEstado, alCambiar: ((FormClienteEstado) -> FormClienteEstado) -> Unit) {
     TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoEnCirculo(IconosShalom.Caja, tamano = 40.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Número de caja", style = MaterialTheme.typography.titleSmall, color = Paleta.Marfil)
+                    Rotulo("Número de caja", color = Paleta.OroClaro)
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = if (estado.usarNumeroManual) {
-                            "Cliente que ya tenía número antes de la app."
+                            "Ya tenía número antes de la app: escribilo abajo."
                         } else {
                             "Se asigna solo al guardar y no cambia nunca."
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Paleta.TextoSecundario,
                     )
                 }
                 InterruptorShalom(

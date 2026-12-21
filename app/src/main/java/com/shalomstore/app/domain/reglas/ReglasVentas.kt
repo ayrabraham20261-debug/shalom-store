@@ -4,6 +4,7 @@ import com.shalomstore.app.core.modelo.EstadoEntrega
 import com.shalomstore.app.core.modelo.TipoEntrega
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.core.util.Fechas
+import com.shalomstore.app.domain.modelo.CajaAbierta
 import com.shalomstore.app.domain.modelo.DatosEntrega
 import com.shalomstore.app.domain.modelo.ItemCajaVista
 import com.shalomstore.app.domain.modelo.SaldoCliente
@@ -28,6 +29,10 @@ object ReglasVentas {
     /** Una caja vence cuando pasan los días configurados desde la primera prenda apartada. */
     fun cajaVencida(primerApartado: Long, ahora: Long, diasLimite: Int): Boolean =
         Fechas.diasEntre(primerApartado, ahora) >= diasLimite
+
+    /** Las cajas abiertas que ya pasaron el plazo (para el aviso del Inicio y el filtro de Cobranzas). */
+    fun cajasVencidas(cajas: List<CajaAbierta>, ahora: Long, diasLimite: Int): List<CajaAbierta> =
+        cajas.filter { cajaVencida(it.primerApartado, ahora, diasLimite) }
 
     fun tituloLive(ahora: Long): String = "Live ${Fechas.fecha(ahora)}"
 

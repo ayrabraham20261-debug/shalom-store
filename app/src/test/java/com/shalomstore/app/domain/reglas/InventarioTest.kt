@@ -51,6 +51,15 @@ class InventarioTest {
     }
 
     @Test
+    fun separaElNombreDeLaPrendaDelTalleYElColor() {
+        assertEquals("Remera oversize" to "M · Negro", ReglasInventario.partesDescripcion("Remera oversize · M · Negro"))
+        assertEquals("Sweater" to "Crudo", ReglasInventario.partesDescripcion("Sweater · Crudo"))
+        // Prenda suelta escrita a mano: queda entera, sin segundo renglón.
+        assertEquals("Campera de jean talle M" to null, ReglasInventario.partesDescripcion("Campera de jean talle M"))
+        assertEquals("Remera" to null, ReglasInventario.partesDescripcion(" Remera · "))
+    }
+
+    @Test
     fun calculaMargenYSugiereCodigos() {
         assertEquals(40, ReglasInventario.margen(precio = 1_000_000, costo = 600_000))
         assertEquals("P007", ReglasInventario.sugerirCodigo(6))

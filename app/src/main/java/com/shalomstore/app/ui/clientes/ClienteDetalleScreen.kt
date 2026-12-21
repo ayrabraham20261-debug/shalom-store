@@ -1,5 +1,6 @@
 package com.shalomstore.app.ui.clientes
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,8 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -23,8 +27,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,27 +42,30 @@ import com.shalomstore.app.core.modelo.Permiso
 import com.shalomstore.app.core.util.Dinero
 import com.shalomstore.app.core.util.Fechas
 import com.shalomstore.app.domain.modelo.ClienteDetalle
+import com.shalomstore.app.domain.modelo.ResumenCompras
 import com.shalomstore.app.domain.modelo.SaldoCliente
 import com.shalomstore.app.domain.repositorio.ClientesRepositorio
 import com.shalomstore.app.domain.repositorio.SesionRepositorio
 import com.shalomstore.app.ui.componentes.BarraAvance
+import com.shalomstore.app.ui.componentes.BotonContorno
 import com.shalomstore.app.ui.componentes.BotonRedondo
 import com.shalomstore.app.ui.componentes.CargandoCentro
 import com.shalomstore.app.ui.componentes.DialogoConfirmar
 import com.shalomstore.app.ui.componentes.EfectoMensajes
 import com.shalomstore.app.ui.componentes.FilaDato
 import com.shalomstore.app.ui.componentes.FotoRedonda
-import com.shalomstore.app.ui.componentes.InsigniaCaja
+import com.shalomstore.app.ui.componentes.IconoEnCirculo
+import com.shalomstore.app.ui.componentes.MedallaCaja
 import com.shalomstore.app.ui.componentes.MenuShalom
 import com.shalomstore.app.ui.componentes.OpcionMenu
 import com.shalomstore.app.ui.componentes.PantallaInterna
-import com.shalomstore.app.ui.componentes.Pildora
 import com.shalomstore.app.ui.componentes.Rotulo
 import com.shalomstore.app.ui.componentes.Separador
 import com.shalomstore.app.ui.componentes.TarjetaShalom
 import com.shalomstore.app.ui.componentes.TextoDorado
 import com.shalomstore.app.ui.componentes.TituloSeccion
 import com.shalomstore.app.ui.componentes.ViewModelBase
+import com.shalomstore.app.ui.componentes.abrirPerfilTiktok
 import com.shalomstore.app.ui.componentes.aparecer
 import com.shalomstore.app.ui.navegacion.RutaClienteDetalle
 import com.shalomstore.app.ui.tema.Estilos
@@ -112,9 +122,12 @@ fun ClienteDetalleScreen(
     alVolver: () -> Unit,
     alEditar: (String) -> Unit,
     viewModel: ClienteDetalleViewModel = hiltViewModel(),
+    cuenta: CuentaClienteViewModel = hiltViewModel(),
 ) {
     val cliente by viewModel.cliente.collectAsStateWithLifecycle()
     val saldo by viewModel.saldo.collectAsStateWithLifecycle()
+    val resumen by cuenta.resumen.collectAsStateWithLifecycle()
+    val contexto = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var menuAbierto by remember { mutableStateOf(false) }
     var confirmarBaja by remember { mutableStateOf(false) }
@@ -167,9 +180,24 @@ fun ClienteDetalleScreen(
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item { EncabezadoCliente(datos, Modifier.aparecer(0)) }
+            item {
+                CarnetCliente(
+                    cliente = datos,
+                    resumen = resumen,
+                    alAbrirTiktok = { usuario -> abrirPerfilTiktok(contexto, usuario) },
+                    modifier = Modifier.aparecer(0),
+                )
+            }
+            if (datos.estado == EstadoCliente.BLOQUEADO) {
+                item {
+                    AvisoBloqueado(
+                        alDesbloquear = if (viewModel.puedeGestionar) ({ viewModel.alternarBloqueo() }) else null,
+                        modifier = Modifier.aparecer(1),
+                    )
+                }
+            }
             item { TarjetaSaldo(saldo, Modifier.aparecer(1)) }
-            item { CuentaCliente(cliente = datos, saldo = saldo) }
+            item { CuentaCliente(cliente = datos, saldo = saldo, viewModel = cuenta) }
             item { TarjetaDatosCliente(datos) }
         }
     }
@@ -189,33 +217,103 @@ fun ClienteDetalleScreen(
     }
 }
 
+/**
+ * La ficha del cliente: arriba la foto y el número de caja en grande; abajo el nombre, el apodo,
+ * el @ de TikTok (se toca para abrir su perfil) y cómo compra: prendas, lives y última compra.
+ */
 @Composable
-private fun EncabezadoCliente(cliente: ClienteDetalle, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        FotoRedonda(ruta = cliente.fotoRuta, nombre = cliente.nombre, tamano = 96.dp)
-        Spacer(Modifier.height(6.dp))
+private fun CarnetCliente(
+    cliente: ClienteDetalle,
+    resumen: ResumenCompras,
+    alAbrirTiktok: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val ahora = remember { System.currentTimeMillis() }
+    TarjetaShalom(modifier = modifier.fillMaxWidth(), relleno = PaddingValues(18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FotoRedonda(ruta = cliente.fotoRuta, nombre = cliente.nombre, tamano = 88.dp)
+            Spacer(Modifier.weight(1f))
+            MedallaCaja(numero = cliente.numeroCaja)
+        }
+        Spacer(Modifier.height(14.dp))
         Text(
             text = cliente.nombre,
             style = MaterialTheme.typography.headlineMedium,
             color = Paleta.Marfil,
-            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         cliente.apodo?.let {
             Text(text = "“$it”", style = MaterialTheme.typography.bodyMedium, color = Paleta.TextoSecundario)
         }
-        cliente.usuarioTiktok?.let {
-            Text(text = "@$it", style = MaterialTheme.typography.bodyLarge, color = Paleta.OroClaro)
-        }
-        Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            InsigniaCaja(numero = cliente.numeroCaja, grande = true)
-            if (cliente.estado == EstadoCliente.BLOQUEADO) {
-                Pildora(texto = "Bloqueado", color = Paleta.Coral, icono = IconosShalom.Candado)
+        cliente.usuarioTiktok?.let { usuario ->
+            Row(
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClickLabel = "Abrir su perfil de TikTok") { alAbrirTiktok(usuario) }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text = "@$usuario", style = MaterialTheme.typography.bodyLarge, color = Paleta.OroClaro)
+                Spacer(Modifier.width(4.dp))
+                Icon(imageVector = IconosShalom.Adelante, contentDescription = null, tint = Paleta.OroClaro, modifier = Modifier.size(14.dp))
             }
+        }
+        Spacer(Modifier.height(14.dp))
+        Separador()
+        Spacer(Modifier.height(12.dp))
+        Row {
+            DatoDelCarnet("Prendas", resumen.prendas.toString(), Modifier.weight(1f))
+            DatoDelCarnet("Lives", resumen.lives.toString(), Modifier.weight(1f))
+            DatoDelCarnet(
+                titulo = "Última compra",
+                valor = resumen.ultimaCompra?.let { Fechas.haceCuanto(it, ahora) } ?: "—",
+                modifier = Modifier.weight(1.4f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DatoDelCarnet(titulo: String, valor: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = titulo.uppercase(),
+            style = Estilos.rotulo.copy(fontSize = 9.sp, letterSpacing = 1.6.sp),
+            color = Paleta.TextoTenue,
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = valor,
+            style = Estilos.cifraChica.copy(fontSize = 17.sp, lineHeight = 22.sp),
+            color = Paleta.Champagne,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Si está bloqueado: qué significa y, para quien puede, el botón para desbloquearlo. */
+@Composable
+private fun AvisoBloqueado(alDesbloquear: (() -> Unit)?, modifier: Modifier = Modifier) {
+    TarjetaShalom(modifier = modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconoEnCirculo(IconosShalom.Candado, tamano = 40.dp, color = Paleta.Coral)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Cliente bloqueado", style = MaterialTheme.typography.titleSmall, color = Paleta.Marfil)
+                Text(
+                    text = "No se le pueden apartar prendas en el live hasta desbloquearlo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Paleta.TextoSecundario,
+                )
+            }
+        }
+        if (alDesbloquear != null) {
+            Spacer(Modifier.height(12.dp))
+            BotonContorno(texto = "Desbloquear", alTocar = alDesbloquear, icono = IconosShalom.Candado, modifier = Modifier.fillMaxWidth())
         }
     }
 }
