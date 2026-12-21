@@ -25,7 +25,7 @@ El dorado metálico se pinta con `Degradados.oro` / `oroHorizontal` (`Modifier.d
 
 ## Íconos y logo
 
-- `ui/tema/IconosShalom.kt`: 41 íconos propios de trazo fino (1,5 sobre 24×24, puntas redondeadas).
+- `ui/tema/IconosShalom.kt`: 42 íconos propios de trazo fino (1,5 sobre 24×24, puntas redondeadas).
   **No se usan los íconos de Material**: si falta uno, se agrega acá con el mismo trazo.
 - `ui/tema/Logo.kt`: monograma (doble anillo dorado con la "S") y la marca escrita.
   El mismo dibujo es el ícono de la app (`res/drawable/ic_launcher_*`), con versión monocromática.
@@ -38,7 +38,8 @@ El dorado metálico se pinta con `Degradados.oro` / `oroHorizontal` (`Modifier.d
 | `TarjetaShalom` (`destacada` = brillo dorado) · `TarjetaOro` | Tarjetas con profundidad y borde sutil; se achican al tocarlas |
 | `BotonDorado` · `BotonContorno` · `BotonPeligro` · `BotonFlotanteDorado` · `BotonRedondo` | Acción principal, secundaria, la que no se deshace (coral), flotante y de barra |
 | `Rotulo` · `TextoDorado` · `CifraAnimada` | Rótulos espaciados, texto en oro, montos que "cuentan" |
-| `Pildora` · `ChipFiltro` · `SelectorSegmentos` | Estados (stock, vencida, bloqueado), filtros y pestañas |
+| `Pildora` · `ChipFiltro` · `SelectorSegmentos` | Estados (stock, vencida, bloqueado), filtros (pueden llevar la `cantidad` al final) y pestañas |
+| `InsigniaCaja` · `MedallaCaja` | Número de caja: etiqueta chica con borde dorado (listas) o medalla grande con "CAJA" arriba y el número en Gloock (ficha y formulario) |
 | `IconoEnCirculo` · `AtajoRedondo` · `TarjetaIndicador` | Íconos con aro dorado, accesos rápidos e indicadores del tablero |
 | `FotoPrenda` · `FotoCuadrada` · `FotoRedonda` | Fotos de prendas (4:5) y de clientes con anillo dorado |
 | `LineaTendencia` · `ColumnasVentas` · `BarrasRanking` | Gráficos: tendencia, ventas por hora/día/mes (se tocan) y rankings |
@@ -67,6 +68,18 @@ El dorado metálico se pinta con `Degradados.oro` / `oroHorizontal` (`Modifier.d
 
 Los colores reales de las prendas ("Bordó", "Gris melange", "Azul marino") salen solo de `core/util/ColoresDePrenda.kt`:
 no son colores de la marca, muestran cómo es la ropa.
+
+### Clientes y cajas
+
+- **Lista:** cada tarjeta empieza con una franja apenas dorada con el número de caja en grande (filo de oro a la derecha),
+  después la foto, el nombre y, abajo, “apodo” · @tiktok; a la derecha, lo que debe (coral), su saldo a favor (verde)
+  o "Al día". Filtros: Todos, Deben, Caja abierta y Bloqueados, cada uno con su cantidad.
+- **Ficha:** tarjeta con la foto y la `MedallaCaja` arriba; nombre en Italiana, apodo y @ (se toca para abrir su perfil
+  de TikTok) y tres datos: prendas, lives y última compra. Si está bloqueado, un aviso con el botón para desbloquear.
+- **Prendas de la caja e historial:** foto chica de la prenda, nombre y, abajo, talle y color con su punto.
+  El historial agrupa por live (o por día fuera del live) con la píldora del estado de hoy de cada prenda
+  (En la caja, Entregada, Cancelada o Devuelta; las que ya no suman se ven tachadas) y las entregas.
+- Montos en listas: `Dinero.limpio` (sin ",00" cuando no hay centavos, exacto cuando los hay).
 
 ## Movimiento
 

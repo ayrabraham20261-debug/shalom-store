@@ -14,7 +14,7 @@ Cada etapa termina con: código revisado, pruebas automáticas, **APK generado p
 | 7 | Usuarios, PIN y permisos (en el celular) | ✅ Lista |
 | 8 | Cuentas y sincronización entre celulares (Firebase) | 🟡 Motor listo y probado · falta conectar Firebase |
 | D | Rediseño visual de lujo (negro, oro y champagne) | ✅ Listo · ver [05 · Identidad visual](05-DISENO.md) |
-| D2 | Rediseño premium: segunda vuelta, pantalla por pantalla | 🟡 En curso · pasos 1 a 3 de 9 listos |
+| D2 | Rediseño premium: segunda vuelta, pantalla por pantalla | 🟡 En curso · pasos 1 a 4 de 9 listos |
 | 9 | Pulido final y versión firmada | Pendiente (después de probar en celulares reales) |
 
 > El orden cambió respecto del plan original: primero se hizo todo lo que funciona en un solo celular
@@ -87,7 +87,7 @@ Pedido: que la app se vea como una aplicación comercial de lujo (negro profundo
 | 1 | Análisis del proyecto y propuesta | ✅ Aprobado el 20/12/2026 |
 | 2 | Piezas base (campos, ventanas, interruptores, casillas, avisos y menús) e Inicio nuevo | ✅ Versión 0.8.2 |
 | 3 | Inventario y prendas | ✅ Versión 0.8.3 |
-| 4 | Clientes y cajas | Pendiente |
+| 4 | Clientes y cajas (con el aviso de cajas vencidas en el Inicio) | ✅ Versión 0.8.4 |
 | 5 | Modo Live | Pendiente |
 | 6 | Pagos, deudas y entregas (con la pantalla nueva "Entregas y envíos") | Pendiente |
 | 7 | Gastos, reportes y configuración (sincronización y preferencias) | Pendiente |
@@ -122,6 +122,24 @@ Pedido: que la app se vea como una aplicación comercial de lujo (negro profundo
 - Formulario de prenda por secciones (foto, la prenda, precio, talles, colores, descripción); los colores muestran su punto.
 - Datos: el resumen de cada prenda trae sus talles y colores (lectura nueva; las tablas no cambian: la base sigue en la versión 1).
 - Reglas nuevas con pruebas: estado del stock, orden de los talles y colores reales de las prendas (93 pruebas en total).
+
+**Paso 4 · Clientes y cajas (0.8.4)**
+- Lista de clientes: filtros **Todos, Deben, Caja abierta y Bloqueados**, cada uno con su cantidad; arriba, cuántos son
+  y, en "Deben", el total adeudado (solo para quien cobra o mira reportes). Cada tarjeta empieza con el **número de caja
+  en grande**; abajo del nombre va “apodo” · @tiktok y a la derecha lo que debe, su saldo a favor o "Al día".
+- Ficha: tarjeta con la foto y la **medalla de la caja**, nombre, apodo y @ (tocándolo se abre su perfil de TikTok) y
+  un **resumen de compras**: prendas, lives en los que compró y última compra. Si está bloqueado, un aviso explica que
+  no se le puede apartar y trae el botón para desbloquearlo.
+- Caja: cada prenda con su **foto**, el nombre y, abajo, talle y color con su punto.
+- **Historial de compras**: agrupado por live (o por día, si fue fuera del live), con el estado de hoy de cada prenda
+  (en la caja, entregada, cancelada o devuelta; las que no suman se ven tachadas) y las entregas y envíos.
+- Formulario de cliente por secciones (foto, número de caja, quién es, contacto y envíos, notas); el @ de TikTok avisa
+  mientras se escribe si tiene algún carácter que no va.
+- **Aviso de cajas vencidas en el Inicio** (para quien cobra): cuántas cajas pasaron el plazo para pagar; tocándolo,
+  Cobranzas abre con el filtro **Vencidas**. Cada caja vencida dice hace cuántos días está abierta.
+- Datos: las prendas de la caja traen la foto de la prenda (lectura nueva; las tablas no cambian: la base sigue en la versión 1).
+- Reglas nuevas con pruebas: filtros de clientes, resumen de compras, historial por live, cajas vencidas y nombre de la
+  prenda separado del talle y color (100 pruebas en total). La tienda de las capturas suma un live de hace 9 días.
 
 ## Etapa 8 · Cuentas y sincronización entre celulares
 **Parte 1 · Motor de sincronización ✅** (no necesita Firebase)

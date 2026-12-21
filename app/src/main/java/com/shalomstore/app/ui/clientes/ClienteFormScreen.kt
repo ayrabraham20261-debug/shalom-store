@@ -316,15 +316,13 @@ fun ClienteFormScreen(
             }
 
             TituloSeccion("Notas")
-            TarjetaShalom(modifier = Modifier.fillMaxWidth(), relleno = PaddingValues(16.dp)) {
-                CampoTexto(
-                    valor = estado.notas,
-                    alCambiar = { texto -> viewModel.cambiar { it.copy(notas = texto) } },
-                    etiqueta = "Notas",
-                    unaLinea = false,
-                    ayuda = "Talles que usa, horarios para entregar, lo que sirva recordar.",
-                )
-            }
+            CampoTexto(
+                valor = estado.notas,
+                alCambiar = { texto -> viewModel.cambiar { it.copy(notas = texto) } },
+                etiqueta = "",
+                unaLinea = false,
+                ayuda = "Talles que usa, horarios para entregar, lo que sirva recordar.",
+            )
 
             Spacer(Modifier.height(4.dp))
             BotonDorado(

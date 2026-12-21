@@ -584,6 +584,13 @@ private fun colorEstado(estado: EstadoItem): Color = when (estado) {
     EstadoItem.DEVUELTO -> Paleta.Coral
 }
 
+/** Cómo se titula cada entrega en el historial. */
+private fun tituloEntrega(tipo: TipoEntrega): String = when (tipo) {
+    TipoEntrega.RETIRO -> "Retiro"
+    TipoEntrega.ENVIO -> "Envío"
+    TipoEntrega.PUNTO_DE_ENCUENTRO -> "Punto de encuentro"
+}
+
 /** Una entrega en mano, un envío o un punto de encuentro, con su seguimiento. */
 @Composable
 private fun TarjetaEntrega(entrega: EntregaVista, alMarcarEntregada: (String) -> Unit) {
@@ -592,7 +599,7 @@ private fun TarjetaEntrega(entrega: EntregaVista, alMarcarEntregada: (String) ->
             IconoEnCirculo(IconosShalom.Paquete, tamano = 36.dp)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(entrega.tipo.etiqueta, style = MaterialTheme.typography.titleSmall, color = Paleta.Marfil)
+                Text(tituloEntrega(entrega.tipo), style = MaterialTheme.typography.titleSmall, color = Paleta.Marfil)
                 Text(
                     text = Fechas.fecha(entrega.fecha) + " · " + if (entrega.prendas == 1) "1 prenda" else "${entrega.prendas} prendas",
                     style = MaterialTheme.typography.bodySmall,

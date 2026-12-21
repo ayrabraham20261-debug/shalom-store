@@ -38,6 +38,7 @@
 - Campos con `CampoTexto`/`CampoDinero`/`CampoBusqueda`/`SelectorOpciones`/`CampoPin`; ventanas con `DialogoShalom`
   (o `DialogoConfirmar`/`DialogoTexto`); menús con `MenuShalom`; `InterruptorShalom`, `CasillaShalom`, `FilaOpcion`.
   No usar `AlertDialog`, `OutlinedTextField`, `Switch`, `Checkbox` ni `RadioButton` de Material.
+- Número de caja: `InsigniaCaja` en listas y `MedallaCaja` cuando tiene que verse en grande. Montos en listas con `Dinero.limpio`.
 - Prendas: código con `EtiquetaCodigo`, stock con `PildoraStock` (estado de `ReglasInventario.estadoStock`), colores reales
   solo desde `core/util/ColoresDePrenda.kt` (`PuntoDeColor`), cantidades con `ContadorShalom`.
 - Gráficos con `Graficos.kt`: una serie por gráfico, valores al tocar, barras ordenadas en vez de tortas.

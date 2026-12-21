@@ -233,7 +233,7 @@ private fun TarjetaCaja(caja: CajaAbierta, vencida: Boolean, diasAbierta: Long, 
             Column(modifier = Modifier.weight(1f)) {
                 Text(caja.nombre, style = MaterialTheme.typography.titleMedium, color = Paleta.Marfil, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    text = "${caja.prendas} prendas · desde ${Fechas.fecha(caja.primerApartado)}",
+                    text = (if (caja.prendas == 1) "1 prenda" else "${caja.prendas} prendas") + " · desde ${Fechas.fecha(caja.primerApartado)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = Paleta.TextoTenue,
                 )

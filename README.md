@@ -13,9 +13,10 @@ planillas para Excel, y usuarios con PIN y permisos.
 (logo, bienvenida animada, tablero con gráficos, vidriera de prendas con fotos, estudio del live).
 Detalle en [05 · Identidad visual](docs/05-DISENO.md).
 
-**Rediseño premium en curso (paso 3 de 9):** piezas de la casa en toda la app (campos, ventanas, interruptores,
-avisos), Inicio nuevo con ganancia del mes, pedidos de hoy, clientes activos y actividad reciente, e inventario
-con estado del stock, filtro "Poco stock", grilla talle × color y ajustes con − y +.
+**Rediseño premium en curso (paso 4 de 9):** piezas de la casa en toda la app (campos, ventanas, interruptores,
+avisos), Inicio nuevo con ganancia del mes, pedidos de hoy, clientes activos, actividad reciente y aviso de cajas
+vencidas; inventario con estado del stock, filtro "Poco stock", grilla talle × color y ajustes con − y +;
+clientes con filtros, número de caja destacado, resumen de compras e historial por live.
 
 **Etapa 8 en curso:** el motor de sincronización entre celulares ya está programado y probado;
 falta conectarlo con Firebase (hace falta crear el proyecto). Detalle en el [plan de etapas](docs/04-PLAN-DE-ETAPAS.md).
@@ -24,11 +25,11 @@ falta conectarlo con Firebase (hace falta crear el proyecto). Detalle en el [pla
 
 | Sección | Qué se puede hacer |
 |---|---|
-| **Inicio** | Lo vendido hoy con la tendencia de la semana, accesos rápidos, live en curso, ganancia del mes, pedidos de hoy, clientes activos, cajas abiertas, deuda total, stock por agotarse y actividad reciente |
+| **Inicio** | Lo vendido hoy con la tendencia de la semana, accesos rápidos, aviso de cajas vencidas, live en curso, ganancia del mes, pedidos de hoy, clientes activos, cajas abiertas, deuda total, stock por agotarse y actividad reciente |
 | **Live** | Iniciar el live y apartar en segundos: número de caja → código → talle/color |
-| **Clientes** | Ficha con foto, @ de TikTok, número de caja permanente, caja, pagos, entregas e historial |
+| **Clientes** | Lista con filtros (deben, caja abierta, bloqueados) y el número de caja bien visible; ficha con foto, apodo, @ de TikTok (abre su perfil), número de caja permanente, resumen de compras, caja con fotos de las prendas, pagos e historial por live con entregas y devoluciones |
 | **Inventario** | Vidriera con fotos, código como etiqueta, estado del stock, talles y colores; filtro "Poco stock"; grilla talle × color; ingresos con costo y ajustes con − y +; pausar o eliminar prendas |
-| **Más** | Cobranzas y deudores, reportes y ganancias, gastos, copias, planillas, usuarios, registro de cambios, ajustes |
+| **Más** | Cajas (con filtro de vencidas) y deudores, reportes y ganancias, gastos, copias, planillas, usuarios, registro de cambios, ajustes |
 
 ## Bajar el APK al celular
 
