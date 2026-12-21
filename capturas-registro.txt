@@ -1,0 +1,8 @@
+
+com.shalomstore.app.CapturasTest:.
+
+Time: 259.258
+
+OK (1 test)
+
+
